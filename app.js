@@ -2549,6 +2549,7 @@ const USER_AVATARS = {
   "Jarno":     "images/avatars/Jarno.png",
   "Peter":     "images/avatars/Peter.jpeg",
   "Remco":     "images/avatars/Remco.png",
+  "Robin":     "images/avatars/Robin.jpeg",
 };
 function getUserAvatar(name){
   if(!name) return null;

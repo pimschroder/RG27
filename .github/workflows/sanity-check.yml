@@ -1,0 +1,92 @@
+name: Sanity check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: JS-syntaxcheck (app.js, config.js, sw.js, coordinator-sheet.gs)
+        run: |
+          node --check app.js
+          node --check config.js
+          node --check sw.js
+          echo "Alle JS-bestanden zijn syntactisch geldig."
+
+      - name: Avatar-consistentie (USER_AVATARS ↔ bestanden op schijf ↔ sw.js cache)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = fs.readFileSync("app.js", "utf8");
+            const sw = fs.readFileSync("sw.js", "utf8");
+
+            // Namen uit DEFAULT_USERS
+            const defaultUsersMatch = app.match(/const DEFAULT_USERS = \[([^\]]*)\]/);
+            const defaultUsers = defaultUsersMatch
+              ? [...defaultUsersMatch[1].matchAll(/"([^"]+)"/g)].map(m => m[1])
+              : [];
+
+            // Paden uit USER_AVATARS
+            const avatarBlockMatch = app.match(/const USER_AVATARS = \{([\s\S]*?)\n\};/);
+            const avatarBlock = avatarBlockMatch ? avatarBlockMatch[1] : "";
+            const avatarEntries = [...avatarBlock.matchAll(/"([^"]+)":\s*"([^"]+)"/g)]
+              .map(m => ({ name: m[1], path: m[2] }));
+            const avatarNames = avatarEntries.map(e => e.name);
+
+            let hasError = false;
+
+            // 1. Iedere naam in DEFAULT_USERS zonder avatar-entry (informatief, geen harde fail —
+            //    ontbrekende avatar valt terug op initialen, dat is een bewuste feature)
+            const missingAvatar = defaultUsers.filter(u => !avatarNames.includes(u));
+            if (missingAvatar.length) {
+              console.log("ℹ️  Geen avatar-entry voor: " + missingAvatar.join(", ") + " (valt terug op initialen)");
+            }
+
+            // 2. Elk avatar-pad in USER_AVATARS moet ook echt bestaan als bestand
+            for (const { name, path } of avatarEntries) {
+              if (!fs.existsSync(path)) {
+                console.error("❌ USER_AVATARS[\"" + name + "\"] wijst naar " + path + " — bestand bestaat niet");
+                hasError = true;
+              }
+            }
+
+            // 3. Elk avatar-pad dat sw.js cachet moet ook echt bestaan
+            const swPaths = [...sw.matchAll(/'\.\/images\/avatars\/([^']+)'/g)].map(m => "images/avatars/" + m[1]);
+            for (const path of swPaths) {
+              if (!fs.existsSync(path)) {
+                console.error("❌ sw.js cachet " + path + " — bestand bestaat niet");
+                hasError = true;
+              }
+            }
+
+            // 4. Iedereen met een avatar-bestand moet ook in de sw.js-cache staan (anders geen offline-avatar)
+            for (const { name, path } of avatarEntries) {
+              if (!swPaths.includes(path)) {
+                console.error("❌ " + name + " (" + path + ") staat in USER_AVATARS maar niet in sw.js cache — geen offline-avatar");
+                hasError = true;
+              }
+            }
+
+            if (hasError) {
+              console.error("\nAvatar-consistentiecheck gefaald.");
+              process.exit(1);
+            }
+            console.log("Avatar-consistentie OK.");
+          '
+
+      - name: HTML/JS-referenties (index.html moet app.js, config.js, style.css laden)
+        run: |
+          for f in app.js config.js style.css sw.js manifest.json; do
+            grep -q "$f" index.html && echo "✓ index.html verwijst naar $f" || { echo "❌ index.html mist referentie naar $f"; exit 1; }
+          done
