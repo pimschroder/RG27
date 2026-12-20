@@ -2,10 +2,8 @@
 (function(){
   let supaClient = null;
   let broadcastChannel = null;
-  let pushDebounceTimer = null;
-  let suppressRemote = false;
-  const SUPABASE_URL = window._SUPABASE_URL || "https://owjccmlgfhbusncvmbac.supabase.co";
-  const SUPABASE_KEY = window._SUPABASE_KEY || "sb_publishable_m5WPUe6APhOqHUQZOpj0-g_XZxzTVB5";
+  const SUPABASE_URL = window._SUPABASE_URL || "https://rkxtjlxehadkqkiwacec.supabase.co";
+  const SUPABASE_KEY = window._SUPABASE_KEY || "sb_publishable_nZaq1RQeoothWTuU2vdIKA_jR3ejWFs";
 
   function setSyncStatus(s){
     const el = document.getElementById("sync-status");
@@ -31,26 +29,33 @@
       supaClient = supabase.createClient(url || SUPABASE_URL, key || SUPABASE_KEY);
       window._supaClient = supaClient;
 
-      // Verify the Supabase session is real — blocks console localStorage bypass.
-      // getSession() reads the cached JWT without needing network, so works offline too.
-      try{
-        const { data } = await supaClient.auth.getSession();
-        if(!data?.session){
-          // No valid session → clear loggedIn flag and force login screen
-          const _load  = window._localLoad  || (()=>{ try{ return JSON.parse(localStorage.getItem('rg2026_v1'))||{}; }catch{ return {}; } });
-          const _save  = window._localSaveRaw || ((d)=>{ try{ localStorage.setItem('rg2026_v1',JSON.stringify(d)); }catch{} });
-          const d = _load();
-          if(d.loggedIn){
-            delete d.loggedIn;
-            _save(d);
-            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-            const lp = document.getElementById('page-login');
-            if(lp) lp.classList.add('active');
-            try{ sessionStorage.removeItem('rg_admin'); }catch{}
-          }
+      // Token voor de service worker, zodat die afgeschermde afbeeldingen kan ophalen
+      supaClient.auth.onAuthStateChange((event, session)=>{
+        storeAssetToken(session?.access_token || null);
+        if(session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')){
+          try{ supaClient.realtime.setAuth(session.access_token); }catch(e){}
         }
-      }catch(e){}
+      });
 
+      // Zonder geldige sessie: loginstatus wissen en alleen de namenlijst ophalen.
+      // getSession() leest de opgeslagen sessie, dus dit werkt ook offline.
+      let session = null;
+      try{ ({ data: { session } } = await supaClient.auth.getSession()); }catch(e){}
+      if(!session){
+        const d = window._localLoad ? window._localLoad() : {};
+        if(d.loggedIn){
+          delete d.loggedIn;
+          if(window._localSaveRaw) window._localSaveRaw(d);
+          document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+          const lp = document.getElementById('page-login');
+          if(lp) lp.classList.add('active');
+          try{ sessionStorage.removeItem('rg_admin'); }catch{}
+        }
+        loadLoginNames();
+        setSyncStatus("offline");
+        return;
+      }
+      storeAssetToken(session.access_token);
       startSync();
     } catch(e){
       console.warn("Supabase init failed:", e);
@@ -58,123 +63,56 @@
     }
   };
 
-  // ── Deep field-level merge (newest timestamp wins per row) ──
-  function deepMerge(local, remote){
-    // Field-level merge: newest timestamp per checkbox row wins.
-    // Prevents race conditions when two users check the same item simultaneously.
-    const merged = Object.assign({}, local);
-    for(const key of Object.keys(remote)){
-      if(key === "_lastUpdate" || key === "loggedIn") continue;
+  // Na inloggen: synchronisatie starten (eenmalig)
+  window._startSync = function(){ if(supaClient && !broadcastChannel) startSync(); };
 
-      if(key === "_overdrachten"){
-        // Merge by id — last-edit-wins per entry using editedTs||ts
-        const byId = {};
-        [...(local[key]||[]), ...(remote[key]||[])].forEach(e => {
-          if(!e?.id) return;
-          const existing = byId[e.id];
-          if(!existing || (e.editedTs||e.ts||0) > (existing.editedTs||existing.ts||0)){
-            byId[e.id] = e;
-          }
-        });
-        merged[key] = Object.values(byId).sort((a,b)=>a.ts-b.ts);
-        continue;
-      }
-
-      if(key === "_courtResets"){
-        const locCR = local[key] || {}, remCR = remote[key] || {};
-        merged[key] = Object.assign({}, locCR);
-        for(const k of Object.keys(remCR)){
-          merged[key][k] = Math.max(locCR[k]||0, remCR[k]||0);
-        }
-        continue;
-      }
-
-      if(key === "_users"){
-        // Winner = most recently edited list (via _usersTs), then union as fallback
-        const locTs = local._usersTs || 0;
-        const remTs = remote._usersTs || 0;
-        const locUsers = local[key] || [];
-        const remUsers = remote[key] || [];
-        // Prefer newer timestamp; on tie prefer local so deleted users can't come back
-        merged[key] = remTs > locTs ? remUsers : locUsers;
-        continue;
-      }
-
-      const loc = local[key], rem = remote[key];
-      if(rem === null || rem === undefined) continue;
-      if(Array.isArray(rem)){ merged[key] = rem; continue; }
-      if(typeof rem !== "object"){ merged[key] = rem; continue; }
-
-      // Court/gallery level (e.g. pc, sl, gal_CCSR)
-      merged[key] = Object.assign({}, loc||{});
-      for(const camKey of Object.keys(rem)){
-        const locCam = (loc||{})[camKey], remCam = rem[camKey];
-        if(typeof remCam !== "object" || remCam === null){
-          merged[key][camKey] = remCam; continue;
-        }
-        // Camera level (e.g. cam1, cam2)
-        merged[key][camKey] = Object.assign({}, locCam||{});
-        for(const rowKey of Object.keys(remCam)){
-          const locRow = (locCam||{})[rowKey], remRow = remCam[rowKey];
-          if(typeof remRow !== "object" || remRow === null){
-            // Scalar (e.g. collapsed bool) — remote wins
-            merged[key][camKey][rowKey] = remRow; continue;
-          }
-          // Checkbox row — newest timestamp wins
-          const locTs = locRow?.ts || 0, remTs = remRow?.ts || 0;
-          if(remTs > locTs){
-            merged[key][camKey][rowKey] = remRow;
-          } else if(locTs > remTs){
-            merged[key][camKey][rowKey] = locRow;
-          } else {
-            // Same timestamp — merge fields individually, checked:true wins
-            merged[key][camKey][rowKey] = Object.assign({}, locRow, remRow);
-            if(locRow?.checked || remRow?.checked){
-              merged[key][camKey][rowKey].checked = true;
-            }
-          }
-        }
-      }
-    }
-    return merged;
+  async function storeAssetToken(token){
+    try{
+      const c = await caches.open('rg-auth');
+      if(token) await c.put('/__rg_asset_token', new Response(JSON.stringify({ token, url: SUPABASE_URL, key: SUPABASE_KEY })));
+      else await c.delete('/__rg_asset_token');
+    }catch(e){}
   }
 
+  // Namen voor het inlogscherm zonder login (alleen de namen)
+  async function loadLoginNames(){
+    try{
+      const { data, error } = await supaClient.rpc('login_names');
+      if(error || !Array.isArray(data) || !data.length) return;
+      localStorage.setItem('rg_users', JSON.stringify(data));
+      if(window.rebuildNameDropdown) window.rebuildNameDropdown();
+    }catch(e){}
+  }
+
+  // Toegang aanvragen zonder login, via een beperkte databasefunctie
+  window._requestAccess = async function(name){
+    if(!supaClient) return 'offline';
+    try{
+      const { data, error } = await supaClient.rpc('request_access', { p_name: name });
+      if(error) return 'fout';
+      return data;
+    }catch(e){ return 'offline'; }
+  };
+
   function applyRemote(remoteData){
-    if(suppressRemote){ pendingRemote = remoteData; return; } // bewaar, gooi niet weg
+    if(!remoteData) return;
     const local = window._localLoad ? window._localLoad() : {};
     const preSnap = flatCheckedSnap(local);
-    // Als remote een nieuwere reset heeft, data volledig vervangen i.p.v. mergen
-    let merged;
-    if((remoteData._resetTs||0) > (local._resetTs||0)){
-      merged = Object.assign({}, remoteData);
-    } else {
-      // Pas per-court resets toe vóór merge
-      const remCR = remoteData._courtResets || {};
-      const locCR = local._courtResets || {};
-      const localCopy = Object.assign({}, local);
-      for(const k of Object.keys(remCR)){
-        if((remCR[k]||0) > (locCR[k]||0)) delete localCopy[k];
-      }
-      merged = deepMerge(localCopy, remoteData);
-    }
-    merged._lastUpdate = Math.max(local._lastUpdate||0, remoteData._lastUpdate||0);
-    if(window._localSaveRaw) window._localSaveRaw(merged);
-    // Diff: find items whose checked state changed
+    const merged = RGMerge.merge(local, remoteData);
+    if(window._localSaveSynced) window._localSaveSynced(merged);
+    // Diff: welke vinkjes zijn veranderd
     const postSnap = flatCheckedSnap(merged);
     const flashSet = new Set();
     for(const k of new Set([...Object.keys(preSnap), ...Object.keys(postSnap)])){
       if((preSnap[k]||false) !== (postSnap[k]||false)) flashSet.add(k);
     }
-    // Conflict detection: remote overwrote something the current user changed <60s ago
     if(flashSet.size > 0) detectConflicts(flashSet, local, merged);
-    // Herbouw alleen de actieve pagina, niet alle 30+ lijsten
     const _ap = document.querySelector('.page.active');
     if(_ap && window.rebuildPage) window.rebuildPage(_ap.id);
     if(window.refreshAll) window.refreshAll();
     if(window.rebuildNameDropdown) window.rebuildNameDropdown();
     if(window.renderOdLog) window.renderOdLog();
     if(flashSet.size > 0) flashRemoteItems(flashSet, merged);
-    setSyncStatus("synced");
   }
 
   function detectConflicts(flashSet, preLocal, merged){
@@ -205,114 +143,136 @@
     }
   }
 
-  // ── PUSH: broadcast instantly + debounced DB write ──────────
-  let offlineQueue  = null; // last data to sync when back online
-  let pendingRemote = null; // remote update received during suppress window
+  // ── OPSLAAN: direct live-update, daarna veilig naar de database ──
+  // De database heeft een versienummer. Opslaan lukt alleen als niemand tussendoor
+  // heeft opgeslagen; anders eerst de nieuwste stand ophalen, samenvoegen, opnieuw.
+  let knownVersion = null;
+  let pushTimer = null, pushing = false, pushAgain = false;
+  let channelJoined = false;
+  let unsentKeys = new Set();          // wijzigingen die niet live verstuurd konden worden
 
-  window.pushToSupabase = function(data, changedKey){
-    if(!supaClient) return;
-
-    // 1. Broadcast: partial if changedKey — bespaart bandbreedte op 3G/4G
-    if(broadcastChannel){
-      const broadcastPayload = changedKey
-        ? { [changedKey]: data[changedKey], _lastUpdate: data._lastUpdate }
-        : data;
-      broadcastChannel.send({
-        type: "broadcast",
-        event: "state_update",
-        payload: { data: broadcastPayload }
-      }).catch(()=>{});
+  function sendLive(keys){
+    if(!keys.size) return;
+    if(!broadcastChannel || !channelJoined || !navigator.onLine){
+      keys.forEach(k => unsentKeys.add(k));
+      return;
     }
+    const d = window._localLoad ? window._localLoad() : {};
+    broadcastChannel.send({ type:"broadcast", event:"state_update", payload:{ data: RGMerge.partial(d, keys) } })
+      .then(r => { if(r && r !== 'ok') keys.forEach(k => unsentKeys.add(k)); })
+      .catch(() => keys.forEach(k => unsentKeys.add(k)));
+  }
+  function sendUnsent(){
+    if(!unsentKeys.size) return;
+    const keys = unsentKeys; unsentKeys = new Set();
+    sendLive(keys);
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-    // 2. Persist to DB with debounce
-    offlineQueue = data; // always keep latest
-    clearTimeout(pushDebounceTimer);
-    pushDebounceTimer = setTimeout(async ()=>{
-      if(!navigator.onLine){ setSyncStatus("offline"); localStorage.setItem('rg_pending_sync','1'); return; }
-      suppressRemote = true;
-      setSyncStatus("saving");
-      try{
-        // Lees DB eerst: bewaar de nieuwste _users als die in DB nieuwer is dan lokaal.
-        // Voorkomt dat een volle push van een teamlid de net-toegevoegde gebruikerslijst overschrijft.
-        let dataToSave = offlineQueue;
-        try{
-          const { data: cur } = await supaClient.from("checklist_state").select("data").eq("id",1).single();
-          if(cur?.data && (cur.data._usersTs||0) > (dataToSave._usersTs||0)){
-            dataToSave = Object.assign({}, dataToSave, { _users: cur.data._users, _usersTs: cur.data._usersTs });
-            if(window._localSaveRaw) window._localSaveRaw(dataToSave);
-          }
-        } catch(e){}
-        const _ctrl = new AbortController();
-        const _to = setTimeout(()=>_ctrl.abort(), 10000);
-        const { error } = await supaClient.from("checklist_state")
-          .upsert({ id:1, data: dataToSave }, { onConflict:"id" })
-          .abortSignal(_ctrl.signal);
-        clearTimeout(_to);
-        if(error) throw error;
-        offlineQueue = null;
-        pushFailCount = 0;
-        localStorage.removeItem('rg_pending_sync');
-        setSyncStatus("synced");
-      } catch(e){
-        console.warn("DB push failed:", e);
-        localStorage.setItem('rg_pending_sync','1');
-        setSyncStatus("error");
-        pushFailCount++;
-        if(pushFailCount === 1){
-          showToast("Opslaan mislukt — wijzigingen worden lokaal bewaard.", { retry: true, persist: true });
-          setTimeout(()=>{ if(offlineQueue && navigator.onLine){ pushFailCount=0; window.pushToSupabase(offlineQueue); } }, 8000);
-        } else if(pushFailCount >= 3){
-          showToast("Verbinding verbroken. Controleer je internet.", { retry: true, persist: true });
-          pushFailCount = 0;
-        }
-      }
-      setTimeout(()=>{
-        suppressRemote = false;
-        if(pendingRemote){ // verwerk gemiste remote update alsnog
-          const queued = pendingRemote;
-          pendingRemote = null;
-          applyRemote(queued);
-        }
-      }, 300);
-    }, 200);
+  window.pushToSupabase = function(){
+    if(!supaClient) return;
+    sendLive(window._takeChangedKeys ? window._takeChangedKeys() : new Set());
+    localStorage.setItem('rg_pending_sync','1');
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(flushPush, 200);
   };
 
-  // Flush queue when coming back online — merge with remote first to avoid overwriting concurrent changes
-  window.addEventListener("online", async ()=>{
-    setSyncStatus("connected");
-    const localData = offlineQueue || (localStorage.getItem('rg_pending_sync') ? (window._localLoad ? window._localLoad() : {}) : null);
-    if(!localData) return;
-    try{
-      const { data: row } = await supaClient.from("checklist_state").select("data").eq("id",1).single();
-      if(row?.data){
-        const merged = deepMerge(localData, row.data);
-        if(window._localSaveRaw) window._localSaveRaw(merged);
-        window.pushToSupabase(merged);
-      } else {
-        window.pushToSupabase(localData);
-      }
-    } catch(e){
-      // Fetch failed — push local as fallback (original behaviour)
-      window.pushToSupabase(localData);
+  async function withTimeout(builder, ms){
+    const ctrl = new AbortController();
+    const t = setTimeout(()=>ctrl.abort(), ms);
+    try{ return await builder.abortSignal(ctrl.signal); } finally{ clearTimeout(t); }
+  }
+
+  async function readRow(){
+    const { data, error } = await withTimeout(
+      supaClient.from("checklist_state").select("data,version").eq("id",1).single(), 10000);
+    if(error) throw error;
+    knownVersion = data.version;
+    return data;
+  }
+
+  async function tryWrite(body, version){
+    const { data, error } = await withTimeout(
+      supaClient.from("checklist_state").update({ data: body, version: version + 1 })
+        .eq("id",1).eq("version", version).select("version"), 10000);
+    if(error) throw error;
+    if(data && data.length){ knownVersion = data[0].version; return true; }
+    return false;
+  }
+
+  async function writeMerged(){
+    // Eerste poging zonder ophalen: lukt als niemand sinds onze laatste lees/schrijf iets opsloeg
+    if(knownVersion !== null){
+      const local = window._localLoad ? window._localLoad() : {};
+      if(await tryWrite(RGMerge.stripDevice(local), knownVersion)) return;
     }
+    for(let attempt = 0; attempt < 6; attempt++){
+      const row = await readRow();
+      applyRemote(row.data || {});                      // nieuwste stand samenvoegen met de onze
+      const local = window._localLoad ? window._localLoad() : {};
+      if(await tryWrite(RGMerge.stripDevice(local), row.version)) return;
+      await sleep(80 * (attempt + 1) + Math.random() * 120);
+    }
+    throw new Error("Te veel gelijktijdige wijzigingen");
+  }
+
+  async function flushPush(){
+    if(pushing){ pushAgain = true; return; }
+    if(!supaClient || !localStorage.getItem('rg_pending_sync')) return;
+    if(!navigator.onLine){ setSyncStatus("offline"); return; }
+    let session = null;
+    try{ ({ data: { session } } = await supaClient.auth.getSession()); }catch(e){}
+    if(!session) return;                                 // niet ingelogd: wacht tot na login
+    pushing = true;
+    setSyncStatus("saving");
+    try{
+      await writeMerged();
+      sendUnsent();
+      pushFailCount = 0;
+      if(!pushAgain) localStorage.removeItem('rg_pending_sync');
+      setSyncStatus("synced");
+    } catch(e){
+      console.warn("DB push failed:", e);
+      setSyncStatus("error");
+      pushFailCount++;
+      if(pushFailCount === 1){
+        showToast("Opslaan mislukt — wijzigingen worden lokaal bewaard.", { retry: true, persist: true });
+        setTimeout(()=>{ if(navigator.onLine) flushPush(); }, 8000);
+      } else if(pushFailCount >= 3){
+        showToast("Verbinding verbroken. Controleer je internet.", { retry: true, persist: true });
+        pushFailCount = 0;
+      }
+    } finally {
+      pushing = false;
+      if(pushAgain){ pushAgain = false; flushPush(); }
+    }
+  }
+  window._flushSync = flushPush;
+
+  // Nieuwste stand ophalen (bijv. bij openen van het adminpaneel)
+  window._pullNow = async function(){
+    if(!supaClient || !broadcastChannel) return;
+    try{ const row = await readRow(); applyRemote(row.data || {}); setSyncStatus("synced"); }catch(e){}
+  };
+
+  window.addEventListener("online", ()=>{
+    setSyncStatus("connected");
+    if(localStorage.getItem('rg_pending_sync')) flushPush();
   });
   window.addEventListener("offline", ()=>{ setSyncStatus("offline"); });
 
   function startSync(){
-    if(!supaClient) return;
+    if(!supaClient || broadcastChannel) return;
 
-    // ── Broadcast channel (instant peer-to-peer) ──────────────
-    // Postgres_changes channel verwijderd: stuurde bij elke DB-write de
-    // volledige ~80KB rij naar alle clients. In plaats daarvan doen we
-    // een gerichte DB-pull alleen wanneer de broadcast-channel opnieuw
-    // verbinding maakt na een onderbreking.
+    // ── Live-kanaal (alleen voor ingelogde gebruikers) ──
     let _wasDisconnected = false;
-    broadcastChannel = supaClient.channel("rg-live-updates");
+    broadcastChannel = supaClient.channel("rg-live-updates", { config: { private: true } });
     broadcastChannel
       .on("broadcast", { event: "state_update" }, ({ payload })=>{
         if(!payload?.data) return;
         setSyncStatus("receiving");
         applyRemote(payload.data);
+        setSyncStatus(localStorage.getItem('rg_pending_sync') ? "saving" : "synced");
       })
       .on("broadcast", { event: "celebrate" }, ()=>{
         let seen = false;
@@ -321,49 +281,39 @@
       })
       .subscribe(status=>{
         if(status === "SUBSCRIBED"){
+          channelJoined = true;
           setSyncStatus("synced");
+          sendUnsent();
           if(_wasDisconnected){
-            // Reconnect na onderbreking: pull meest recente DB-state om
-            // gemiste broadcast-berichten te compenseren
+            // Na een onderbreking: gemiste updates ophalen
             _wasDisconnected = false;
-            const _rc = new AbortController();
-            setTimeout(()=>_rc.abort(), 8000);
-            supaClient.from("checklist_state").select("data").eq("id",1).single().abortSignal(_rc.signal)
-              .then(({data: row})=>{ if(row?.data && !suppressRemote) applyRemote(row.data); }).catch(()=>{});
+            readRow().then(row => applyRemote(row.data || {})).catch(()=>{});
           }
         }
-        if(status === "CLOSED" || status === "CHANNEL_ERROR"){
+        if(status === "CLOSED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT"){
+          channelJoined = false;
           setSyncStatus("offline");
           _wasDisconnected = true;
         }
       });
 
-    // ── Pull latest state on first connect ────────────────────
+    // ── Eerste keer: nieuwste stand ophalen ──
     (async ()=>{
-      const ctrl = new AbortController();
-      const to = setTimeout(()=>ctrl.abort(), 8000);
       try{
-        const { data: row, error } = await supaClient.from("checklist_state")
-          .select("data").eq("id",1).single().abortSignal(ctrl.signal);
-        clearTimeout(to);
-        if(error) throw error;
-        if(row?.data) applyRemote(row.data);
+        const row = await readRow();
+        applyRemote(row.data || {});
         seedDefaultUsers();
         if(localStorage.getItem('rg_pending_sync')){
-          const current = window._localLoad ? window._localLoad() : {};
-          window.pushToSupabase(current);
+          await flushPush();
           showToast("Offline wijzigingen gesynchroniseerd.");
         }
         setSyncStatus("synced");
-        window._dataReady = true;
-        if(window.refreshAll) window.refreshAll();
       } catch(e){
-        clearTimeout(to);
         setSyncStatus("error");
         showToast("Server niet bereikbaar — lokale data wordt gebruikt.");
-        window._dataReady = true;
-        if(window.refreshAll) window.refreshAll();
       }
+      window._dataReady = true;
+      if(window.refreshAll) window.refreshAll();
     })();
   }
 
@@ -402,8 +352,8 @@
   }
 
   window._retrySync = function(){
-    const d = window._localLoad ? window._localLoad() : {};
-    if(window.pushToSupabase) window.pushToSupabase(d);
+    localStorage.setItem('rg_pending_sync','1');
+    flushPush();
   };
 
   function flatCheckedSnap(data){
@@ -599,13 +549,13 @@ const GALLERY_ITEMS = [
   ["INTERCOM",       "Comms"],
   ["FFT",            "Fédération Française de Tennis"],
   ["RF CAMS",        "RF"],
-  ["NOVA 105",       "EMG NOVA 105"],
+  ["NOVA 105",       "Gravity Media NOVA 105"],
   ["SL PRODUCTION",  "Suzanne Lenglen Production"],
   ["SL AUDIO",       "Suzanne Lenglen Audio"],
   ["SM PRODUCTION",  "Simonne Mathieu Production"],
   ["SM AUDIO",       "Simonne Mathieu Audio"],
   ["EIC/AIC GALLERY'S","Engineer In Charge / Audio In Charge"],
-  ["EMG OFFICE",     "Kantoor"],
+  ["GRAVITY MEDIA OFFICE", "Kantoor"],
   ["EVS SL",         "Slomo's Suzanne Lenglen"],
   ["EVS PC",         "Slomo's Philippe Chatrier"],
   ["QC AUDIO",       "Quality Control Audio"],
@@ -820,15 +770,17 @@ const CAMCHECK_CT14 = [
   {id:'CT14.08',mcs:'25',type:'3500',   checks:CHK_SM13},
 ];
 
-const SK = "rg2026_v1";
+const SK = "rg2027_v1";
 let _dataCache = null;
+let _baseline = null;            // laatst opgeslagen stand, om wijzigingen te herkennen
+let _changedKeys = new Set();    // gewijzigde hoofdsleutels voor de volgende live-update
 function load(){
   if(_dataCache !== null) return _dataCache;
   try{ _dataCache = JSON.parse(localStorage.getItem(SK))||{}; }catch{ _dataCache = {}; }
+  _baseline = RGMerge.clone(_dataCache);
   return _dataCache;
 }
-function _localSaveRaw(d){
-  _dataCache = d;
+function _persist(d){
   try{
     localStorage.setItem(SK, JSON.stringify(d));
   } catch(e){
@@ -838,11 +790,26 @@ function _localSaveRaw(d){
       el.style.cssText = 'position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:#C1440E;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.3);text-align:center;max-width:90vw;';
       el.textContent = '⚠️ Opslag vol — wijzigingen worden direct naar Supabase gestuurd.';
       if(!el.parentNode) document.body.appendChild(el);
-      // Bypass debounce: zorg dat data Supabase bereikt ook zonder localStorage
-      if(window.pushToSupabase) setTimeout(()=>window.pushToSupabase(d), 0);
+      if(window.pushToSupabase) setTimeout(()=>window.pushToSupabase(), 0);
     }
   }
 }
+// Eigen wijziging opslaan: elk gewijzigd record krijgt nu een tijdstip
+function _localSaveRaw(d){
+  if(_baseline === null) load();
+  for(const k of RGMerge.stamp(_baseline, d, Date.now())) _changedKeys.add(k);
+  _dataCache = d;
+  _baseline = RGMerge.clone(d);
+  _persist(d);
+}
+// Samengevoegde stand van de server opslaan: geen nieuwe tijdstippen
+function _localSaveSynced(d){
+  _dataCache = d;
+  _baseline = RGMerge.clone(d);
+  _persist(d);
+}
+window._localSaveSynced = _localSaveSynced;
+window._takeChangedKeys = function(){ const k = _changedKeys; _changedKeys = new Set(); return k; };
 window._localLoad = load;
 window._localSaveRaw = _localSaveRaw;
 
@@ -863,6 +830,11 @@ function _requireLogin(){
   if(getCurrentUser()) return true;
   showToast('⚠️ Log eerst in voordat je items afvinkt');
   return false;
+}
+// Datum (JJJJ-MM-DD) in de tijdzone van het apparaat, niet in UTC
+function localDateStr(d){
+  d = d instanceof Date ? d : new Date(d === undefined ? Date.now() : d);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 function fmtTime(ts){
   if(!ts) return "—";
@@ -991,8 +963,8 @@ function goTo(id){
 
 // Emails zijn alleen identifiers voor Supabase Auth — geen echte mailbox nodig.
 // Maak deze gebruikers aan in Supabase Dashboard → Authentication → Users.
-const TEAM_AUTH_EMAIL  = "team@rg2026.app";
-const ADMIN_AUTH_EMAIL = "admin@rg2026.app";
+const TEAM_AUTH_EMAIL  = "team@rg2027.app";
+const ADMIN_AUTH_EMAIL = "admin@rg2027.app";
 const ADMIN_USERS = ["Pim"];
 function _updateAdminBtn(){
   const btn = document.getElementById('admin-btn');
@@ -1000,58 +972,77 @@ function _updateAdminBtn(){
   updateAccessRequestBadge();
 }
 function _isAdmin(){ return window._adminMode && ADMIN_USERS.includes(getCurrentUser()); }
-const VAPID_PUBLIC_KEY = 'VPwCZa_ig9uZ9bEPhnuhndWyNvoYwj-VfbY8hjp77qx-EtBRi-vN_wPzKhjqjwbDxRef2NwjoRaLEYzGOFf1Gw';
+const VAPID_PUBLIC_KEY = 'BP77JMQL4NeDeLCQb5NUrhdbciYkkyoh6VlZOrcWLN61VyfrRCk1RI-d9_j3q4yIu3QcMhPD8GtHpRY0qNJrb6M';
+
+function _pushSupported(){
+  return 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+}
+
+// Knop "Meldingen aanzetten" op de homepagina, alleen zolang er nog niets gekozen is
+function updatePushPrompt(){
+  const el = document.getElementById('push-prompt');
+  if(!el) return;
+  el.style.display = _pushSupported() && Notification.permission === 'default' && getCurrentUser() ? '' : 'none';
+}
+
+// Moet vanuit een tik worden aangeroepen: iPhone vraagt alleen dan toestemming
+async function enablePush(){
+  if(!_pushSupported()) return;
+  try{
+    const perm = await Notification.requestPermission();
+    updatePushPrompt();
+    if(perm !== 'granted'){ showToast('Meldingen staan uit. Je kunt ze later aanzetten in de instellingen.'); return; }
+    await _subscribePush(getCurrentUser());
+    showToast('🔔 Meldingen staan aan');
+  } catch(e){ console.warn('Meldingen aanzetten mislukt:', e); }
+}
 
 async function _subscribePush(userName){
   try{
-    if(!('PushManager' in window) || !('serviceWorker' in navigator)) return;
+    if(!_pushSupported() || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    if(!sub){
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: VAPID_PUBLIC_KEY,
-      });
+    if(sub){
+      // Abonnement van een oude sleutel (vorig jaar) vervangen
+      const key = sub.options?.applicationServerKey;
+      const cur = key ? btoa(String.fromCharCode(...new Uint8Array(key))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'') : null;
+      if(cur && cur !== VAPID_PUBLIC_KEY){ await sub.unsubscribe(); sub = null; }
     }
-    // Sla op in Supabase (upsert op endpoint)
+    if(!sub){
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID_PUBLIC_KEY });
+    }
     if(window._supaClient){
-      await window._supaClient.from('push_subscriptions').upsert({
+      const { error } = await window._supaClient.from('push_subscriptions').upsert({
         user_name: userName,
         subscription: sub.toJSON(),
         updated_at: new Date().toISOString(),
       }, { onConflict: 'endpoint' });
+      if(error) throw error;
     }
   } catch(e){ console.warn('Push subscribe mislukt:', e); }
 }
 
-async function _sendPushCourtDone(courtLabel, user){
+// Verstuurt een melding naar de rest van het team, met de sessie van de ingelogde gebruiker
+async function _sendPush(title, body, sender){
   try{
-    const url = `${window._SUPABASE_URL}/functions/v1/send-push`;
-    await fetch(url, {
+    const client = window._supaClient;
+    if(!client) return;
+    const { data: { session } } = await client.auth.getSession();
+    if(!session) return;
+    await fetch(`${window._SUPABASE_URL}/functions/v1/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._SUPABASE_KEY}` },
-      body: JSON.stringify({
-        title: `✓ ${courtLabel} — 100% klaar`,
-        body: `${user || 'Iemand'} heeft ${courtLabel} volledig afgevinkt`,
-        sender: user,
-      }),
-    });
-  } catch(e){ console.warn('Push court-klaar mislukt:', e); }
-}
-
-async function _sendPushOverdracht(sender, shiftLabel){
-  try{
-    const url = `${window._SUPABASE_URL}/functions/v1/send-push`;
-    await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._SUPABASE_KEY}` },
-      body: JSON.stringify({
-        title: '📋 Nieuwe overdracht — RG 2026',
-        body: `${sender || 'Iemand'} heeft een ${shiftLabel}-overdracht geschreven`,
-        sender,
-      }),
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}`, 'apikey': window._SUPABASE_KEY },
+      body: JSON.stringify({ title, body, sender }),
     });
   } catch(e){ console.warn('Push versturen mislukt:', e); }
+}
+
+function _sendPushCourtDone(courtLabel, user){
+  return _sendPush(`✓ ${courtLabel} — 100% klaar`, `${user || 'Iemand'} heeft ${courtLabel} volledig afgevinkt`, user);
+}
+
+function _sendPushOverdracht(sender, shiftLabel){
+  return _sendPush('📋 Nieuwe overdracht — RG 2027', `${sender || 'Iemand'} heeft een ${shiftLabel}-overdracht geschreven`, sender);
 }
 
 async function doLogin(){
@@ -1088,13 +1079,16 @@ async function doLogin(){
 
   if(!authError){
     if(name) setCurrentUser(name);
-    const d = load(); d.loggedIn = true; d.loginTs = Date.now(); save(d);
+    const d = load(); d.loggedIn = true; d.loginTs = Date.now(); _localSaveSynced(d);
+    if(window._startSync) window._startSync();
     if(navigator.vibrate) navigator.vibrate([30, 50, 30]);
     acquireWakeLock();
     goTo('page-home');
     _updateAdminBtn();
     setTimeout(initPresence, 800);
+    // Al toestemming gegeven: abonnement bijwerken. Anders verschijnt de knop op de homepagina.
     if(name) setTimeout(()=> _subscribePush(name), 2000);
+    updatePushPrompt();
   } else {
     inp.style.borderColor = "#C1440E";
     inp.value = "";
@@ -1114,7 +1108,7 @@ function logout(){
     }
     const d = load();
     delete d.loggedIn;
-    localStorage.setItem(SK, JSON.stringify(d));
+    _localSaveSynced(d);
   } catch(e){}
   window._adminMode = false;
   try{ sessionStorage.removeItem('rg_admin'); }catch(e){}
@@ -1190,6 +1184,7 @@ window.rebuildPage = function rebuildPage(id){
     case 'page-comm-sm':     buildPosList("list-comm-sm","comm_sm",COMMSM_POSITIONS); break;
     case 'page-galleries':   buildGallery(); break;
     case 'page-overdracht':  buildOverdracht(); break;
+    case 'page-prep':        buildPrep(); break;
     case 'page-users':       if(!_isAdmin()){ goTo('page-home'); return; } buildUsers(); break;
     case 'page-problems':    buildProblems(); break;
     case 'page-persons':     buildPersons(); break;
@@ -1242,6 +1237,7 @@ function initApp(){
   }
   _updateAdminBtn();
   updateLastUpdateLabel();
+  updatePushPrompt();
 
   if(!navigator.onLine) showOfflineBanner();
 
@@ -1300,7 +1296,7 @@ _startSessionCheck();
     const raw = localStorage.getItem(SK);
     if(!raw) return;
     const d = JSON.parse(raw);
-    if(d.checks){ delete d.checks; localStorage.setItem(SK, JSON.stringify(d)); _dataCache = d; }
+    if(d.checks){ delete d.checks; localStorage.setItem(SK, JSON.stringify(d)); _dataCache = d; _baseline = RGMerge.clone(d); }
   }catch(e){}
 })();
 
@@ -1311,8 +1307,8 @@ function buildGallery(){
   if(!wrap) return;
   wrap.innerHTML = "";
   const keys = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF-CAMS', 'NOVA-105', 'SL-PRODUCTION', 'SL-AUDIO', 'SM-PRODUCTION', 'SM-AUDIO', 'EIC-AIC', 'EMG-OFFICE', 'EVS-SL', 'EVS-PC', 'QC-AUDIO', 'QC-PRODUCTION', 'GFX'];
-  const labels = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF CAMS', 'NOVA 105', 'SL PRODUCTION', 'SL AUDIO', 'SM PRODUCTION', 'SM AUDIO', "EIC/AIC GALLERY'S", 'EMG OFFICE', 'EVS SL', 'EVS PC', 'QC AUDIO', 'QC PRODUCTION', 'GFX'];
-  const notes = ['Camera Control Shading Room', '', 'Master Control Room', 'Comms', 'Fédération Française de Tennis', 'RF', 'EMG NOVA 105', 'Suzanne Lenglen Production', 'Suzanne Lenglen Audio', 'Simonne Mathieu Production', 'Simonne Mathieu Audio', 'Engineer In Charge / Audio In Charge', 'Kantoor', "Slomo's Suzanne Lenglen", "Slomo's Philippe Chatrier", 'Quality Control Audio', 'Quality Control Production', 'Graphics'];
+  const labels = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF CAMS', 'NOVA 105', 'SL PRODUCTION', 'SL AUDIO', 'SM PRODUCTION', 'SM AUDIO', "EIC/AIC GALLERY'S", 'GRAVITY MEDIA OFFICE', 'EVS SL', 'EVS PC', 'QC AUDIO', 'QC PRODUCTION', 'GFX'];
+  const notes = ['Camera Control Shading Room', '', 'Master Control Room', 'Comms', 'Fédération Française de Tennis', 'RF', 'Gravity Media NOVA 105', 'Suzanne Lenglen Production', 'Suzanne Lenglen Audio', 'Simonne Mathieu Production', 'Simonne Mathieu Audio', 'Engineer In Charge / Audio In Charge', 'Kantoor', "Slomo's Suzanne Lenglen", "Slomo's Philippe Chatrier", 'Quality Control Audio', 'Quality Control Production', 'Graphics'];
   keys.forEach((key, i) => {
     const done = galItemDone(key);
     const total = galItemTotal(key);
@@ -2277,6 +2273,143 @@ function triggerAvatarCelebration(){
 }
 
 let _rafPending = false;
+// ── PREP: spullen (afvinkbaar) en notes ─────────────────────────
+function _prepId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function _confirmDialog(title, text, okLabel, onOk){
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
+  overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:24px;width:calc(100% - 48px);max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+    <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px">${esc(title)}</div>
+    <div style="font-size:11px;color:#888;margin-bottom:20px;letter-spacing:.03em;word-break:break-word">${esc(text)}</div>
+    <div style="display:flex;gap:8px">
+      <button data-act="cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
+      <button data-act="ok" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">${esc(okLabel)}</button>
+    </div></div>`;
+  overlay.querySelector('[data-act=cancel]').onclick = () => overlay.remove();
+  overlay.querySelector('[data-act=ok]').onclick = () => { overlay.remove(); onOk(); };
+  document.body.appendChild(overlay);
+}
+
+function _prepItems(){
+  return Object.entries(load().prep_items || {})
+    .filter(([, it]) => it && typeof it === 'object' && it.text)
+    .sort((a, b) => (a[1].created || 0) - (b[1].created || 0));
+}
+
+function addPrepItem(){
+  if(!_requireLogin()) return;
+  const input = document.getElementById('prep-item-input');
+  const text = (input?.value || '').trim().slice(0, 120);
+  if(!text) return;
+  const d = load();
+  if(!d.prep_items) d.prep_items = {};
+  d.prep_items[_prepId()] = { text, checked: false, ts: null, user: null, by: getCurrentUser(), created: Date.now() };
+  save(d, 'prep_items');
+  input.value = '';
+  input.focus();
+  buildPrep(); refreshAll();
+}
+
+function togglePrepItem(id){
+  if(!_requireLogin()) return;
+  const d = load();
+  const it = d.prep_items?.[id];
+  if(!it) return;
+  it.checked = !it.checked;
+  if(it.checked){ it.ts = Date.now(); it.user = getCurrentUser(); if(window.playCheckTick) playCheckTick(); }
+  else { it.ts = null; it.user = null; }
+  if(navigator.vibrate) navigator.vibrate(it.checked ? 30 : 15);
+  save(d, 'prep_items');
+  buildPrep(); refreshAll();
+}
+
+function deletePrepItem(id){
+  if(!_requireLogin()) return;
+  const it = load().prep_items?.[id];
+  if(!it) return;
+  _confirmDialog('Verwijderen?', it.text, 'Verwijderen', () => {
+    const d = load();
+    if(d.prep_items) delete d.prep_items[id];
+    save(d, 'prep_items');
+    buildPrep(); refreshAll();
+  });
+}
+
+function addPrepNote(){
+  if(!_requireLogin()) return;
+  const input = document.getElementById('prep-note-input');
+  const text = (input?.value || '').trim().slice(0, 1000);
+  if(!text) return;
+  const d = load();
+  if(!d.prep_notes) d.prep_notes = {};
+  d.prep_notes[_prepId()] = { text, by: getCurrentUser(), created: Date.now() };
+  save(d, 'prep_notes');
+  input.value = '';
+  buildPrep(); refreshAll();
+}
+
+function deletePrepNote(id){
+  if(!_requireLogin()) return;
+  const n = load().prep_notes?.[id];
+  if(!n) return;
+  _confirmDialog('Note verwijderen?', n.text.length > 80 ? n.text.slice(0, 80) + '…' : n.text, 'Verwijderen', () => {
+    const d = load();
+    if(d.prep_notes) delete d.prep_notes[id];
+    save(d, 'prep_notes');
+    buildPrep(); refreshAll();
+  });
+}
+
+function buildPrep(){
+  const itemsEl = document.getElementById('prep-items');
+  const notesEl = document.getElementById('prep-notes');
+  if(!itemsEl || !notesEl) return;
+  const items = _prepItems();
+  const done = items.filter(([, it]) => it.checked).length;
+  itemsEl.innerHTML = items.length ? items.map(([id, it]) => `
+    <div class="prep-row${it.checked ? ' row-done' : ''}">
+      <div class="simple-check${it.checked ? ' on' : ''}" onclick="togglePrepItem('${id}')" style="touch-action:manipulation;"><span class="ck">&#10003;</span></div>
+      <div class="prep-row-text" onclick="togglePrepItem('${id}')"><span class="prep-row-label">${esc(it.text)}</span>
+        <span class="prep-meta">${it.checked ? esc(it.user || '') + (it.user ? ' · ' : '') + fmtTime(it.ts) : 'Toegevoegd door ' + esc(it.by || '—')}</span>
+      </div>
+      <button class="prep-del" onclick="deletePrepItem('${id}')" title="Verwijderen" aria-label="Verwijderen">✕</button>
+    </div>`).join('') : '<div class="prep-empty">Nog geen spullen. Voeg hierboven iets toe.</div>';
+
+  const notes = Object.entries(load().prep_notes || {})
+    .filter(([, n]) => n && n.text)
+    .sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
+  notesEl.innerHTML = notes.length ? notes.map(([id, n]) => `
+    <div class="prep-note">
+      <div class="prep-note-text">${esc(n.text)}</div>
+      <div class="prep-note-foot"><span>${esc(n.by || '—')} · ${fmtTime(n.created)}</span>
+        <button class="prep-del" onclick="deletePrepNote('${id}')" title="Verwijderen" aria-label="Verwijderen">✕</button></div>
+    </div>`).join('') : '<div class="prep-empty">Nog geen notes.</div>';
+
+  const set = (id, v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+  set('prep-items-count', done + '/' + items.length);
+  set('prep-notes-count', String(notes.length));
+  set('prep-lbl', done + '/' + items.length);
+  const bar = document.getElementById('prep-bar');
+  if(bar) bar.style.width = (items.length ? Math.round(done / items.length * 100) : 0) + '%';
+}
+
+// Kaart op de homepagina: eigen voortgang, telt niet mee in de opbouwtotalen
+function updatePrepCard(){
+  const items = _prepItems();
+  const done = items.filter(([, it]) => it.checked).length;
+  const notes = Object.values(load().prep_notes || {}).filter(n => n && n.text).length;
+  const pctVal = items.length ? Math.round(done / items.length * 100) : 0;
+  const sub = document.getElementById('prep-home-sub');
+  if(sub) sub.textContent = items.length || notes
+    ? `${done}/${items.length} spullen · ${notes} note${notes === 1 ? '' : 's'}`
+    : 'Spullen en notes';
+  const pctEl = document.getElementById('prep-home-pct');
+  if(pctEl) pctEl.textContent = items.length ? pctVal + '%' : '';
+  const bar = document.getElementById('prep-home-bar');
+  if(bar) bar.style.width = pctVal + '%';
+}
+
 function refreshAll(){
   if(_rafPending) return;
   _rafPending = true;
@@ -2285,6 +2418,7 @@ function refreshAll(){
 window.refreshAll = refreshAll;
 function _doRefresh(){
   try{
+  updatePrepCard();
   refreshAudioCounters();
 
   const totals={}, dones={};
@@ -2516,7 +2650,7 @@ function _doExportToExcel(){  // bewaard als alias; verwijderd in volgende oprui
     ["RF-CAMS",RF_CAMS_ITEMS,"gal_RF_CAMS"],["NOVA-105",NOVA_105_ITEMS,"gal_NOVA_105"],
     ["SL-PRODUCTION",SL_PRODUCTION_ITEMS,"gal_SL_PRODUCTION"],["SL-AUDIO",SL_AUDIO_ITEMS,"gal_SL_AUDIO"],
     ["SM-PRODUCTION",SM_PRODUCTION_ITEMS,"gal_SM_PRODUCTION"],["SM-AUDIO",SM_AUDIO_ITEMS,"gal_SM_AUDIO"],
-    ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["EMG-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
+    ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["GRAVITY-MEDIA-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
     ["EVS-SL",EVS_SL_ITEMS,"gal_EVS_SL"],["EVS-PC",EVS_PC_ITEMS,"gal_EVS_PC"],
     ["QC-AUDIO",QC_AUDIO_ITEMS,"gal_QC_AUDIO"],["QC-PRODUCTION",QC_PRODUCTION_ITEMS,"gal_QC_PRODUCTION"],
     ["GFX",GFX_ITEMS,"gal_GFX"]
@@ -2530,7 +2664,7 @@ function _doExportToExcel(){  // bewaard als alias; verwijderd in volgende oprui
   const wsGal = makeWS(["Gallery","Item","Status"], galRows, "Gallery's");
   XLSX.utils.book_append_sheet(wb, wsGal, "Gallery's");
 
-  const filename = "RG2026_Status_" + now.toLocaleDateString("nl-NL").replace(/\//g,"-") + ".xlsx";
+  const filename = "RG2027_Status_" + now.toLocaleDateString("nl-NL").replace(/\//g,"-") + ".xlsx";
   XLSX.writeFile(wb, filename);
 }
 
@@ -2594,7 +2728,7 @@ function initPresence(){
   const user = getCurrentUser() || "Onbekend";
 
   presenceChannel = client.channel("rg-presence", {
-    config: { presence: { key: user } }
+    config: { private: true, presence: { key: user } }
   });
 
   presenceChannel
@@ -2656,18 +2790,29 @@ function submitAccessRequest(){
   const showFb = msg => { if(fb){ fb.textContent = msg; fb.style.display = 'block'; } };
   if(!name) return;
   const d = load();
-  if((d._users||[]).includes(name)){
+  if(getUsers().some(u => u.toLowerCase() === name.toLowerCase())){
     showFb(`"${name}" bestaat al — selecteer je naam hierboven.`); return;
   }
   if((d._accessRequests||[]).find(r=>r.name===name && r.status==='pending')){
     showFb('Verzoek al verstuurd — een beheerder voegt je toe.'); return;
   }
-  if(!d._accessRequests) d._accessRequests = [];
-  d._accessRequests.push({ id: Date.now()+'_'+Math.random().toString(36).slice(2,6), name, ts: Date.now(), status:'pending' });
-  save(d);
-  document.getElementById('access-req-form').style.display = 'none';
-  showFb('✓ Verzoek verstuurd — een beheerder voegt je toe.');
-  updateAccessRequestBadge();
+  const btn = document.querySelector('.access-req-send-btn');
+  if(btn) btn.disabled = true;
+  const done = res => {
+    if(btn) btn.disabled = false;
+    if(res === 'ok' || res === 'bestaat'){
+      document.getElementById('access-req-form').style.display = 'none';
+      showFb(res === 'ok' ? '✓ Verzoek verstuurd — een beheerder voegt je toe.' : 'Verzoek al verstuurd — een beheerder voegt je toe.');
+    } else if(res === 'ongeldig'){
+      showFb('Vul een naam in van 2 tot 40 tekens.');
+    } else if(res === 'vol'){
+      showFb('Er staan al veel verzoeken open. Vraag een beheerder je toe te voegen.');
+    } else {
+      showFb('Versturen mislukt. Controleer je internet en probeer het opnieuw.');
+    }
+  };
+  if(window._requestAccess) window._requestAccess(name).then(done);
+  else done('offline');
 }
 
 function approveRequest(id){
@@ -2685,8 +2830,9 @@ function approveRequest(id){
 
 function denyRequest(id){
   const d = load();
-  if(!d._accessRequests) return;
-  d._accessRequests = d._accessRequests.filter(r=>r.id!==id);
+  const req = (d._accessRequests||[]).find(r=>r.id===id);
+  if(!req) return;
+  req.status = 'denied';
   save(d);
   renderAccessRequests();
   updateAccessRequestBadge();
@@ -2728,6 +2874,7 @@ function openAdminModal(){
   const err = document.getElementById("admin-error");
   const input = document.getElementById("admin-pw-input");
 
+  if(window._pullNow) window._pullNow().then(()=>{ renderAccessRequests(); updateAccessRequestBadge(); });
   if(window._adminMode){
     if(loginSection) loginSection.style.display = "none";
     if(panel) panel.style.display = "block";
@@ -2904,7 +3051,7 @@ function buildActivity(){
   const d = load();
   const filterEl = document.getElementById('activity-filter');
   const onlyToday = !filterEl || filterEl.value === 'today';
-  const todayStr = new Date().toISOString().slice(0,10);
+  const todayStr = localDateStr();
 
   const events = [];
 
@@ -2959,7 +3106,7 @@ function buildActivity(){
     {key:'gal_SM_PRODUCTION',items:SM_PRODUCTION_ITEMS,lbl:'🖼 SM Production'},
     {key:'gal_SM_AUDIO',items:SM_AUDIO_ITEMS,lbl:'🖼 SM Audio'},
     {key:'gal_EIC_AIC',items:EIC_AIC_ITEMS,lbl:'🖼 EIC/AIC'},
-    {key:'gal_EMG_OFFICE',items:EMG_OFFICE_ITEMS,lbl:'🖼 EMG Office'},
+    {key:'gal_EMG_OFFICE',items:EMG_OFFICE_ITEMS,lbl:'🖼 Gravity Media Office'},
     {key:'gal_EVS_SL',items:EVS_SL_ITEMS,lbl:'🖼 EVS SL'},
     {key:'gal_EVS_PC',items:EVS_PC_ITEMS,lbl:'🖼 EVS PC'},
     {key:'gal_QC_AUDIO',items:QC_AUDIO_ITEMS,lbl:'🖼 QC Audio'},
@@ -2973,7 +3120,7 @@ function buildActivity(){
 
   // Filter op vandaag
   const filtered = onlyToday
-    ? events.filter(e => new Date(e.ts).toISOString().slice(0,10) === todayStr)
+    ? events.filter(e => localDateStr(e.ts) === todayStr)
     : events;
 
   // Sorteer nieuwste eerst
@@ -3076,7 +3223,7 @@ function buildPersons(){
     {key:'gal_SM_PRODUCTION', items:SM_PRODUCTION_ITEMS,  lbl:'SM Production'},
     {key:'gal_SM_AUDIO',      items:SM_AUDIO_ITEMS,       lbl:'SM Audio'},
     {key:'gal_EIC_AIC',       items:EIC_AIC_ITEMS,        lbl:'EIC/AIC'},
-    {key:'gal_EMG_OFFICE',    items:EMG_OFFICE_ITEMS,     lbl:'EMG Office'},
+    {key:'gal_EMG_OFFICE',    items:EMG_OFFICE_ITEMS,     lbl:'Gravity Media Office'},
     {key:'gal_EVS_SL',        items:EVS_SL_ITEMS,         lbl:'EVS SL'},
     {key:'gal_EVS_PC',        items:EVS_PC_ITEMS,         lbl:'EVS PC'},
     {key:'gal_QC_AUDIO',      items:QC_AUDIO_ITEMS,       lbl:'QC Audio'},
@@ -3254,7 +3401,7 @@ function buildProblems(){
     {key:'gal_SM_PRODUCTION', items:SM_PRODUCTION_ITEMS, lbl:'SM Production'},
     {key:'gal_SM_AUDIO',      items:SM_AUDIO_ITEMS,      lbl:'SM Audio'},
     {key:'gal_EIC_AIC',       items:EIC_AIC_ITEMS,       lbl:'EIC/AIC'},
-    {key:'gal_EMG_OFFICE',    items:EMG_OFFICE_ITEMS,    lbl:'EMG Office'},
+    {key:'gal_EMG_OFFICE',    items:EMG_OFFICE_ITEMS,    lbl:'Gravity Media Office'},
     {key:'gal_EVS_SL',        items:EVS_SL_ITEMS,        lbl:'EVS SL'},
     {key:'gal_EVS_PC',        items:EVS_PC_ITEMS,        lbl:'EVS PC'},
     {key:'gal_QC_AUDIO',      items:QC_AUDIO_ITEMS,      lbl:'QC Audio'},
@@ -3346,7 +3493,7 @@ function _doExportExcel(){
     ["RF-CAMS",RF_CAMS_ITEMS,"gal_RF_CAMS"],["NOVA-105",NOVA_105_ITEMS,"gal_NOVA_105"],
     ["SL-PRODUCTION",SL_PRODUCTION_ITEMS,"gal_SL_PRODUCTION"],["SL-AUDIO",SL_AUDIO_ITEMS,"gal_SL_AUDIO"],
     ["SM-PRODUCTION",SM_PRODUCTION_ITEMS,"gal_SM_PRODUCTION"],["SM-AUDIO",SM_AUDIO_ITEMS,"gal_SM_AUDIO"],
-    ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["EMG-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
+    ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["GRAVITY-MEDIA-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
     ["EVS-SL",EVS_SL_ITEMS,"gal_EVS_SL"],["EVS-PC",EVS_PC_ITEMS,"gal_EVS_PC"],
     ["QC-AUDIO",QC_AUDIO_ITEMS,"gal_QC_AUDIO"],["QC-PRODUCTION",QC_PRODUCTION_ITEMS,"gal_QC_PRODUCTION"],
     ["GFX",GFX_ITEMS,"gal_GFX"]
@@ -3400,28 +3547,8 @@ function _doExportExcel(){
   wsCamck["!cols"] = [{wch:10},{wch:12},{wch:6},{wch:10},{wch:8},{wch:14},{wch:16}];
   XLSX.utils.book_append_sheet(wb, wsCamck, "CAM Checklist");
 
-  const filename = `RG2026_Status_${nowStr.replace(/\//g,"-")}.xlsx`;
+  const filename = `RG2027_Status_${nowStr.replace(/\//g,"-")}.xlsx`;
   XLSX.writeFile(wb, filename);
-}
-
-function resetStep1(){
-  document.getElementById('reset-confirm').style.display = 'block';
-  document.getElementById('reset-btn-1').style.display = 'none';
-}
-function resetCancel(){
-  document.getElementById('reset-confirm').style.display = 'none';
-  document.getElementById('reset-btn-1').style.display = 'block';
-}
-function resetConfirm(){
-  const d = load();
-  saveBackup(d, 'Volledige reset');
-  const keep = { loggedIn: d.loggedIn, _users: d._users, _overdrachten: d._overdrachten, _resetTs: Date.now() };
-  localStorage.setItem(SK, JSON.stringify(keep));
-  if(window.pushToSupabase) window.pushToSupabase(keep);
-  buildAllLists();
-  refreshAll();
-  resetCancel();
-  if(navigator.vibrate) navigator.vibrate([30,50,30]);
 }
 
 let _adminResetKeys = [];
@@ -3656,12 +3783,12 @@ function renderOdPhaseStrip(){
   const el = document.getElementById('od-phase-strip');
   if(!el) return;
   const phases = [
-    { name:'Rig',        start:'2026-04-27', end:'2026-05-17' },
-    { name:'Qualifiers', start:'2026-05-18', end:'2026-05-23' },
-    { name:'Tournament', start:'2026-05-24', end:'2026-06-07' },
+    { name:'Rig',        start:'2027-04-26', end:'2027-05-16' },
+    { name:'Qualifiers', start:'2027-05-17', end:'2027-05-22' },
+    { name:'Tournament', start:'2027-05-23', end:'2027-06-06' },
   ];
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = localDateStr(now);
   el.innerHTML = '<div class="od-phase-strip-inner">' + phases.map(p => {
     const start = new Date(p.start+'T00:00:00');
     const end   = new Date(p.end+'T23:59:59');
@@ -3692,7 +3819,7 @@ function renderOdPhaseStrip(){
 function buildOverdracht(){
   try{
   // Set default date to today
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr();
   const dateEl = document.getElementById('od-date');
   if(dateEl && !dateEl.value) dateEl.value = today;
 
@@ -3862,9 +3989,9 @@ window.renderOdLog = function renderOdLog(){
     {bg:'rgba(20,100,140,.12)',border:'rgba(20,100,140,.35)',text:'#0e4f6e'},
     {bg:'rgba(180,130,20,.12)',border:'rgba(180,130,20,.35)',text:'#7a5800'},
   ];
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr();
   const _fourDaysAgo = new Date(); _fourDaysAgo.setDate(_fourDaysAgo.getDate() - 4);
-  const fourDaysAgoStr = _fourDaysAgo.toISOString().split('T')[0];
+  const fourDaysAgoStr = localDateStr(_fourDaysAgo);
   renderOdOpenItems();
   const sortedDates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
   wrap.innerHTML = sortedDates.map((date, idx) => {
@@ -4108,9 +4235,9 @@ function saveUsers(users){
   localStorage.setItem('rg_users', JSON.stringify(sorted));
   const d = load();
   d._users = sorted;
-  d._usersTs = Date.now();  // timestamp so remote can't silently overwrite
+  d._usersTs = Date.now();
   d._lastUpdate = Date.now();
-  localStorage.setItem(SK, JSON.stringify(d));
+  _localSaveRaw(d);
   rebuildNameDropdown();
   if(window.pushToSupabase) window.pushToSupabase(d);
 }
@@ -4282,8 +4409,8 @@ function rebuildNameDropdown(){
 function backupToJSON(){
   closeAdminModal();
   const d = load();
-  const date = new Date().toISOString().split('T')[0];
-  const filename = 'rg2026-backup-' + date + '.json';
+  const date = localDateStr();
+  const filename = 'rg2027-backup-' + date + '.json';
   const blob = new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -4292,6 +4419,50 @@ function backupToJSON(){
   a.click();
   URL.revokeObjectURL(url);
   if(navigator.vibrate) navigator.vibrate(20);
+}
+
+// Back-up (JSON) terugzetten. Overschrijft de huidige stand voor het hele team.
+function restoreFromFile(input){
+  if(!_isAdmin()){ input.value = ''; return; }
+  const file = input.files && input.files[0];
+  input.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }catch(e){ showToast('⚠️ Dit is geen geldig back-upbestand'); return; }
+    const known = ['pc','sl','sm','c14','_users','_overdrachten','gal_CCSR','camck_pc','audio_pc'];
+    if(!data || typeof data !== 'object' || Array.isArray(data) || !known.some(k => k in data)){
+      showToast('⚠️ Dit bestand lijkt geen back-up van deze app'); return;
+    }
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
+    overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:24px;width:calc(100% - 48px);max-width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+      <div style="font-size:28px;margin-bottom:10px">📂</div>
+      <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px">Back-up terugzetten?</div>
+      <div style="font-size:11px;color:#888;margin-bottom:20px;letter-spacing:.03em">${esc(file.name)}<br>De huidige stand wordt voor het hele team vervangen. Er wordt eerst een back-up van de huidige stand bewaard.</div>
+      <div style="display:flex;gap:8px">
+        <button id="restore-cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
+        <button id="restore-confirm" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Terugzetten</button>
+      </div></div>`;
+    document.body.appendChild(overlay);
+    document.getElementById('restore-cancel').onclick = () => overlay.remove();
+    document.getElementById('restore-confirm').onclick = () => {
+      overlay.remove();
+      const cur = load();
+      saveBackup(RGMerge.clone(cur), 'Voor herstel uit bestand');
+      const next = RGMerge.stripDevice(RGMerge.clone(data));
+      if('loggedIn' in cur) next.loggedIn = cur.loggedIn;
+      if('loginTs' in cur) next.loginTs = cur.loginTs;
+      next._mt = cur._mt || {};       // tijdstempels van nu: de back-up wint van de huidige stand
+      next._lastUpdate = Date.now();
+      _localSaveRaw(next);
+      if(window.pushToSupabase) window.pushToSupabase();
+      buildAllLists(); refreshAll();
+      showToast('✓ Back-up teruggezet');
+    };
+  };
+  reader.readAsText(file);
 }
 
 // ── AUDIO ────────────────────────────────────────────────────────

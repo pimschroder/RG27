@@ -12,7 +12,7 @@ jobs:
       - name: Ping Supabase
         run: |
           curl -sf \
-            "https://owjccmlgfhbusncvmbac.supabase.co/rest/v1/checklist_state?id=eq.1&select=id" \
-            -H "apikey: sb_publishable_m5WPUe6APhOqHUQZOpj0-g_XZxzTVB5" \
-            -H "Authorization: Bearer sb_publishable_m5WPUe6APhOqHUQZOpj0-g_XZxzTVB5" \
+            -X POST "https://rkxtjlxehadkqkiwacec.supabase.co/rest/v1/rpc/login_names" \
+            -H "apikey: sb_publishable_nZaq1RQeoothWTuU2vdIKA_jR3ejWFs" \
+            -H "Content-Type: application/json" -d "{}" \
             && echo "Supabase actief ✓" || echo "Ping mislukt"

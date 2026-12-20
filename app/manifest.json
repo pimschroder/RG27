@@ -1,7 +1,7 @@
 {
-  "name": "RG2026 Checklist",
-  "short_name": "RG2026",
-  "description": "Roland Garros 2026 Opbouw Checklist",
+  "name": "RG2027 Checklist",
+  "short_name": "RG2027",
+  "description": "Roland Garros 2027 Opbouw Checklist",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

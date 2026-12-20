@@ -1,54 +1,20 @@
-// Roland Garros 2026 — Live Coordinator Sheet
+// Roland Garros 2027 — Live Coordinator Sheet
 // Plak dit in Google Apps Script (Extensions → Apps Script)
+// De data is afgeschermd: de sheet logt in met het teamaccount.
+// Zet het wachtwoord eenmalig in Project Settings → Script Properties:
+//   eigenschap TEAM_PASSWORD, waarde: het teamwachtwoord
 // Stel daarna een trigger in: Run → syncRG26 → elke minuut
 
-const SUPABASE_URL = "https://owjccmlgfhbusncvmbac.supabase.co";
-const SUPABASE_KEY = "sb_publishable_m5WPUe6APhOqHUQZOpj0-g_XZxzTVB5";
+const SUPABASE_URL = "https://rkxtjlxehadkqkiwacec.supabase.co";
+const SUPABASE_KEY = "sb_publishable_nZaq1RQeoothWTuU2vdIKA_jR3ejWFs";
+const TEAM_EMAIL   = "team@rg2027.app";
 
+// Gegenereerd uit app.js (CAM_ROWS en CAM_ROW_OVERRIDES)
 const CAM_ROWS = {
-  pc: {
-    default: ["FIBERS","SMPTE","SHED/CCU","CAMERA"],
-    1:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    3:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    4:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    5:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    7:  ["CAMERA"],
-    9:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    10: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    11: ["CAMERA"],
-    12: ["FIBERS","CAMERA","MOUNT"],
-    13: ["FIBERS","CAMERA","MOUNT"],
-    14: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    15: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    16: ["FIBERS","CAMERA"],
-    17: ["FIBERS","CAMERA"],
-    18: ["FIBERS","CAMERA","MOUNT"],
-    20: ["CAMERA"],
-    21: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    22: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    24: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-  },
-  sl: {
-    default: ["FIBERS","SMPTE","SHED/CCU","CAMERA"],
-    1:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    5:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    6:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    7:  ["CAMERA"],
-    8:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    9:  ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-    10: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    11: ["CAMERA"],
-    12: ["FIBERS","CAMERA","MOUNT"],
-    13: ["FIBERS","CAMERA","MOUNT"],
-    14: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    15: ["FIBERS","SMPTE","CAMERA","MOUNT"],
-    16: ["FIBERS","CAMERA"],
-    17: ["FIBERS","CAMERA"],
-    18: ["FIBERS","CAMERA"],
-    20: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"],
-  },
-  sm:  { default: ["FIBERS","SMPTE","SHED/CCU","CAMERA"], 1: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"], 2: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"], 7: ["CAMERA"], 8: ["FIBERS","CAMERA","MOUNT"], 9: ["FIBERS","CAMERA","MOUNT"], 10: ["FIBERS","CAMERA"], 11: ["FIBERS","CAMERA"], 13: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"] },
-  c14: { default: ["FIBERS","SMPTE","SHED/CCU","CAMERA"], 1: ["FIBERS","SMPTE","CAMERA","MOUNT"], 5: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"], 6: ["FIBERS","SMPTE","SHED/CCU","CAMERA","MOUNT"] },
+  pc: {"default": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA"], "1": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "3": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "4": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "5": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "7": ["CAMERA"], "9": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "10": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "11": ["CAMERA"], "12": ["FIBERS", "CAMERA", "MOUNT"], "13": ["FIBERS", "CAMERA", "MOUNT"], "14": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "15": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "16": ["FIBERS", "CAMERA"], "17": ["FIBERS", "CAMERA"], "18": ["FIBERS", "CAMERA", "MOUNT"], "20": ["CAMERA"], "21": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "22": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "24": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"]},
+  sl: {"default": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA"], "1": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "5": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "6": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "7": ["CAMERA"], "8": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "9": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "10": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "11": ["CAMERA"], "12": ["FIBERS", "CAMERA", "MOUNT"], "13": ["FIBERS", "CAMERA", "MOUNT"], "14": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "15": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "16": ["FIBERS", "CAMERA"], "17": ["FIBERS", "CAMERA"], "18": ["FIBERS", "CAMERA"], "20": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"]},
+  sm: {"default": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA"], "1": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "2": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "7": ["CAMERA"], "8": ["FIBERS", "CAMERA", "MOUNT"], "9": ["FIBERS", "CAMERA", "MOUNT"], "10": ["FIBERS", "CAMERA"], "11": ["FIBERS", "CAMERA"], "13": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"]},
+  c14: {"default": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA"], "1": ["FIBERS", "SMPTE", "CAMERA", "MOUNT"], "5": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "6": ["FIBERS", "SMPTE", "SHED/CCU", "CAMERA", "MOUNT"], "7": ["CAMERA"]},
 };
 
 function getRows(court, camNum) {
@@ -56,10 +22,28 @@ function getRows(court, camNum) {
   return (c && c[camNum]) || c.default || ["FIBERS","SMPTE","SHED/CCU","CAMERA"];
 }
 
+function getToken() {
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get("rg_token");
+  if (cached) return cached;
+  const password = PropertiesService.getScriptProperties().getProperty("TEAM_PASSWORD");
+  if (!password) throw new Error("Zet TEAM_PASSWORD in Project Settings → Script Properties");
+  const res = UrlFetchApp.fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "post", contentType: "application/json",
+    headers: { apikey: SUPABASE_KEY },
+    payload: JSON.stringify({ email: TEAM_EMAIL, password }),
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error("Inloggen mislukt: " + res.getContentText());
+  const body = JSON.parse(res.getContentText());
+  cache.put("rg_token", body.access_token, Math.max(60, Math.min(body.expires_in - 120, 21600)));
+  return body.access_token;
+}
+
 function fetchData() {
   const res = UrlFetchApp.fetch(
     `${SUPABASE_URL}/rest/v1/checklist_state?id=eq.1&select=data`,
-    { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+    { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${getToken()}` } }
   );
   return JSON.parse(res.getContentText())[0]?.data || {};
 }
@@ -74,14 +58,14 @@ function syncRG26() {
   overview.clearContents();
 
   const courts = [
-    { key: "pc",  label: "Court Philippe-Chatrier", cams: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24] },
-    { key: "sl",  label: "Court Suzanne-Lenglen",   cams: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20] },
-    { key: "sm",  label: "Court Simonne-Mathieu",   cams: [1,2,3,4,5,6,7,8,9,10,11,12,13] },
-    { key: "c14", label: "Court 14",                cams: [1,2,3,4,5,6,7] },
+    { key: "pc", label: "Court Philippe-Chatrier", cams: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26] },
+    { key: "sl", label: "Court Suzanne-Lenglen",  cams: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+    { key: "sm", label: "Court Simonne-Mathieu",  cams: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },
+    { key: "c14", label: "Court 14",               cams: [1, 2, 3, 4, 5, 6, 7, 8] },
   ];
 
   // Header
-  overview.getRange(1,1,1,5).setValues([["🎾 RG2026 — Live Status", "", "", "", "Bijgewerkt: " + now.toLocaleTimeString("nl-NL")]]);
+  overview.getRange(1,1,1,5).setValues([["🎾 RG2027 — Live Status", "", "", "", "Bijgewerkt: " + now.toLocaleTimeString("nl-NL")]]);
   overview.getRange(1,1,1,5).setFontWeight("bold").setBackground("#8B2E07").setFontColor("#F5EDD8");
   overview.getRange(1,5).setHorizontalAlignment("right");
 
@@ -151,10 +135,10 @@ function syncRG26() {
   commSheet.clearContents();
 
   const commMap = [
-    { key: "comm_pc4th", label: "PC 4th Floor", positions: ['403','404','405','406','407','408','409','410','411','412','413','414'] },
-    { key: "comm_pc5th", label: "PC 5th Floor", positions: ['501','502','503','504','505','506'] },
-    { key: "comm_sl",    label: "SL",            positions: ['306','307','308','309'] },
-    { key: "comm_sm",    label: "SM",            positions: ['TV1','TV2','TV3'] },
+    { key: "comm_pc4th", label: "PC 4th Floor", positions: ['403', '404', '405', '406', '407', '408', '409', '410', '411', '412', '413', '414'] },
+    { key: "comm_pc5th", label: "PC 5th Floor", positions: ['505', '506', '507', '508', '512'] },
+    { key: "comm_sl",   label: "SL",           positions: ['305', '306', '307', '308', '309'] },
+    { key: "comm_sm",   label: "SM",           positions: ['TV1', 'TV2', 'TV3'] },
   ];
   const POS_CHECKS = ["Monitors","Tablet","Audio","Netjes"];
 
@@ -201,14 +185,14 @@ function syncRG26() {
   audioSheet.clearContents();
 
   const audioMap = [
-    { key: "audio_pc",  label: "Microfoons PC",  count: 28 },
-    { key: "audio_sl",  label: "Microfoons SL",  count: 28 },
-    { key: "audio_sm",  label: "Microfoons SM",  count: 19 },
+    { key: "audio_pc", label: "Microfoons PC", count: 28 },
+    { key: "audio_sl", label: "Microfoons SL", count: 28 },
+    { key: "audio_sm", label: "Microfoons SM", count: 19 },
     { key: "audio_c14", label: "Microfoons C14", count: 16 },
-    { key: "sb_pc",     label: "Stageboxes PC",  count: 4 },
-    { key: "sb_sl",     label: "Stageboxes SL",  count: 4 },
-    { key: "sb_sm",     label: "Stageboxes SM",  count: 2 },
-    { key: "sb_c14",    label: "Stageboxes C14", count: 2 },
+    { key: "sb_pc",    label: "Stageboxes PC", count: 4 },
+    { key: "sb_sl",    label: "Stageboxes SL", count: 4 },
+    { key: "sb_sm",    label: "Stageboxes SM", count: 2 },
+    { key: "sb_c14",   label: "Stageboxes C14", count: 2 },
   ];
 
   audioSheet.getRange(1,1,1,4).setValues([["🎵 Audio — Live Status","","",`Bijgewerkt: ${now.toLocaleTimeString("nl-NL")}`]]);

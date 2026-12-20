@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#8B2E07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RG2026">
+<meta name="apple-mobile-web-app-title" content="RG2027">
 <title>Roland Garros — Opbouw Checklist</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -27,7 +27,7 @@ window._loadXLSX = function(cb){
 };
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
 
 
 </head>
@@ -39,7 +39,7 @@ window._loadXLSX = function(cb){
       <div class="login-badge">Stade Roland-Garros · Paris</div>
       <div class="login-logo">🎾</div>
       <h1 class="login-title">Opbouw<br><em>Checklist</em></h1>
-      <p class="login-sub">2026 · Édition</p>
+      <p class="login-sub">2027 · Édition</p>
       <div class="login-form">
         <select id="login-name" class="login-input" style="cursor:pointer;" onchange="document.getElementById('login-pw').focus()">
           <option value="" disabled selected>Selecteer jouw naam…</option>
@@ -70,7 +70,7 @@ window._loadXLSX = function(cb){
         <h1>Opbouw<br><em>Checklist</em></h1>
         <div class="header-sub">Courts · Commentaar · Gallery's</div>
       </div>
-      <div class="header-stamp"><span class="yr">2026</span><span class="lbl">Édition</span></div>
+      <div class="header-stamp"><span class="yr">2027</span><span class="lbl">Édition</span></div>
     </div>
   </header>
   <div class="user-bar">
@@ -89,6 +89,16 @@ window._loadXLSX = function(cb){
     </div>
   </div>
   <main>
+    <div class="dash-card" id="prep-home-card" onclick="goTo('page-prep')" style="border-left:4px solid var(--gold, #C9A84C);margin-bottom:14px;touch-action:manipulation;">
+      <div class="dash-card-icon">🧳</div>
+      <div class="dash-card-title">Prep</div>
+      <div class="dash-card-track"><div class="dash-card-fill" id="prep-home-bar" style="width:0%"></div></div>
+      <div class="dash-card-footer">
+        <span class="dash-card-count" id="prep-home-sub">Spullen en notes</span>
+        <span class="dash-card-pct" id="prep-home-pct"></span>
+      </div>
+    </div>
+    <button id="push-prompt" type="button" onclick="enablePush()" style="display:none;width:100%;margin:0 0 14px;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.04em;text-align:left;cursor:pointer;touch-action:manipulation;">🔔 Meldingen aanzetten <span style="opacity:.6">— bij nieuwe overdrachten en klare courts</span></button>
     <div class="stats-bar">
       <div class="stat-card"><span class="stat-number" id="home-done">0</span><span class="stat-label">Voltooid</span></div>
       <div class="stat-card"><span class="stat-number" id="home-left">0</span><span class="stat-label" id="home-left-label">Resterend</span></div>
@@ -112,6 +122,35 @@ window._loadXLSX = function(cb){
       </div>
     </div>
 
+  </main>
+</div>
+
+<div class="page" id="page-prep">
+  <div class="sub-header"><div class="sub-header-inner">
+    <button class="back-btn" onclick="goTo('page-home')" style="touch-action:manipulation;">Terug</button>
+    <div><div class="rg-badge" style="margin-bottom:6px">Voorbereiding</div><div class="sub-title">🧳 <em>Prep</em></div></div>
+  </div></div>
+  <div class="progress-wrap"><div class="progress-inner">
+    <div class="progress-track"><div class="progress-fill" id="prep-bar"></div></div>
+    <div class="progress-label" id="prep-lbl">0/0</div>
+  </div></div>
+  <main>
+    <div class="section">
+      <div class="section-header"><div class="section-icon">🧳</div><span class="section-title">Spullen</span><span class="section-count" id="prep-items-count">0/0</span></div>
+      <div style="display:flex;gap:8px;margin:0 0 10px;">
+        <input type="text" id="prep-item-input" class="od-todo-input" placeholder="Spullen toevoegen…" maxlength="120" onkeydown="if(event.key==='Enter'){event.preventDefault();addPrepItem();}">
+        <button type="button" onclick="addPrepItem()" class="prep-add-btn" style="touch-action:manipulation;">+ Toevoegen</button>
+      </div>
+      <div id="prep-items"></div>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-icon">📝</div><span class="section-title">Notes</span><span class="section-count" id="prep-notes-count">0</span></div>
+      <textarea id="prep-note-input" class="od-todo-input" rows="3" maxlength="1000" placeholder="Note voor het team…" style="width:100%;box-sizing:border-box;resize:vertical;font-family:inherit;"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin:8px 0 12px;">
+        <button type="button" onclick="addPrepNote()" class="prep-add-btn" style="touch-action:manipulation;">Note plaatsen</button>
+      </div>
+      <div id="prep-notes"></div>
+    </div>
   </main>
 </div>
 
@@ -922,7 +961,7 @@ window._loadXLSX = function(cb){
 <div class="page" id="page-gal-EMG-OFFICE">
   <div class="sub-header"><div class="sub-header-inner">
     <button class="back-btn" onclick="goTo('page-galleries')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Gallery</div><div class="sub-title">🖼 <em>EMG OFFICE</em></div></div>
+    <div><div class="rg-badge" style="margin-bottom:6px">Gallery</div><div class="sub-title">🖼 <em>GRAVITY MEDIA OFFICE</em></div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="gal-EMG-OFFICE-bar"></div></div>
@@ -930,11 +969,11 @@ window._loadXLSX = function(cb){
   </div></div>
   <main>
     <div class="court-map-wrap">
-      <img class="court-map" src="images/galleries/gm-office.png" loading="lazy" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);" style="cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);" alt="EMG Office layout"/>
-      <div class="court-map-caption">EMG OFFICE &nbsp;·&nbsp; Office Layout</div>
+      <img class="court-map" src="images/galleries/gm-office.png" loading="lazy" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);" style="cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);" alt="Gravity Media Office layout"/>
+      <div class="court-map-caption">GRAVITY MEDIA OFFICE &nbsp;·&nbsp; Office Layout</div>
     </div>
     <div class="section">
-    <div class="section-header"><div class="section-icon">🖼️</div><span class="section-title">EMG OFFICE</span><span class="section-count" id="count-gal-EMG-OFFICE">0/0</span></div>
+    <div class="section-header"><div class="section-icon">🖼️</div><span class="section-title">GRAVITY MEDIA OFFICE</span><span class="section-count" id="count-gal-EMG-OFFICE">0/0</span></div>
     <div id="list-gal-EMG-OFFICE"></div>
   </div></main>
 </div>
@@ -1191,10 +1230,12 @@ window._loadXLSX = function(cb){
       </div>
 
       <!-- Beheer: 3 knoppen -->
-      <div class="admin-grid-3">
+      <div class="admin-grid-3" style="grid-template-columns:1fr 1fr;">
         <button class="admin-mgmt-btn" onclick="closeAdminModal();buildUsers();goTo('page-users')" style="touch-action:manipulation;"><span>👤</span><span>Gebruikers</span></button>
         <button class="admin-mgmt-btn" onclick="exportToExcel()" style="touch-action:manipulation;"><span>📊</span><span>Export</span></button>
         <button class="admin-mgmt-btn" onclick="backupToJSON()" style="touch-action:manipulation;"><span>💾</span><span>Backup</span></button>
+        <button class="admin-mgmt-btn" onclick="document.getElementById('restore-file').click()" style="touch-action:manipulation;"><span>📂</span><span>Herstel uit bestand</span></button>
+        <input type="file" id="restore-file" accept=".json,application/json" style="display:none" onchange="restoreFromFile(this)">
       </div>
 
       <!-- Wachtwoord: inklapbaar -->
@@ -1254,6 +1295,7 @@ window._loadXLSX = function(cb){
 </div>
 
 <script src="config.js"></script>
+<script src="merge.js"></script>
 <script src="app.js"></script>
 <script>
 function _showUpdateBanner(){

@@ -318,3 +318,17 @@
 .quick-prob-meta{font-size:10px;color:#aaa;display:flex;align-items:center;gap:8px;}
 .quick-prob-resolve{background:rgba(45,90,27,.1);border:1.5px solid rgba(45,90,27,.25);color:var(--green);font-family:"DM Mono",monospace;font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;transition:all .2s;}
 .quick-prob-resolve:hover{background:var(--green);color:#fff;}
+
+/* Prep */
+.prep-add-btn{background:var(--green);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-family:"DM Mono",monospace;font-size:11px;letter-spacing:.05em;cursor:pointer;white-space:nowrap;min-height:40px}
+.prep-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border)}
+.prep-row .simple-check{flex-shrink:0}
+.prep-row-text{flex:1;min-width:0;cursor:pointer;font-size:13px;color:var(--ink);word-break:break-word}
+.prep-row.row-done .prep-row-label{opacity:.55;text-decoration:line-through}
+.prep-meta{display:block;font-size:10px;color:#999;margin-top:2px;letter-spacing:.03em;text-decoration:none}
+.prep-del{background:none;border:none;color:#bbb;font-size:15px;cursor:pointer;min-width:36px;min-height:36px;touch-action:manipulation}
+.prep-del:hover{color:#c0392b}
+.prep-note{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.prep-note-text{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--ink);line-height:1.45}
+.prep-note-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:10px;color:#999;letter-spacing:.03em}
+.prep-empty{font-size:11px;color:#aaa;padding:8px 4px;letter-spacing:.04em}
