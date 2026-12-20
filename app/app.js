@@ -3779,37 +3779,66 @@ function renderOdPhaseStrip(){
   const el = document.getElementById('od-phase-strip');
   if(!el) return;
   const phases = [
-    { name:'Rig',        start:'2027-04-26', end:'2027-05-16' },
-    { name:'Qualifiers', start:'2027-05-17', end:'2027-05-22' },
-    { name:'Tournament', start:'2027-05-23', end:'2027-06-06' },
+    { key:'rig',  name:'Rig',        start:'2027-04-26', end:'2027-05-16' },
+    { key:'qual', name:'Qualifiers', start:'2027-05-17', end:'2027-05-22' },
+    { key:'tour', name:'Tournament', start:'2027-05-23', end:'2027-06-06' },
   ];
+  const DAY = 86400000;
   const now = new Date();
   const todayStr = localDateStr(now);
-  el.innerHTML = '<div class="od-phase-strip-inner">' + phases.map(p => {
-    const start = new Date(p.start+'T00:00:00');
-    const end   = new Date(p.end+'T23:59:59');
-    const totalDays = Math.round((end - start) / 86400000) + 1;
-    let state, sub, dayNum = 0, barHtml = '';
-    if(todayStr > p.end){
-      state = 'past'; sub = '✓ Afgerond';
-    } else if(todayStr >= p.start){
-      state = 'current';
-      dayNum = Math.floor((now - start) / 86400000) + 1;
-      sub = `Dag ${dayNum} / ${totalDays}`;
-      const pct = Math.min(100, ((dayNum - 1) / totalDays * 100)).toFixed(1);
-      barHtml = `<div class="od-phase-bar"><div class="od-phase-bar-fill" style="width:${pct}%"></div></div>`;
-    } else {
-      state = 'future';
-      const daysUntil = Math.ceil((start - now) / 86400000);
-      sub = daysUntil === 1 ? 'Morgen' : `Over ${daysUntil} d`;
-    }
-    return `<div class="od-phase-tile od-phase-${state}">
-      <div class="od-phase-name">${p.name}</div>
-      <div class="od-phase-dates">${_fmtPhaseDate(p.start)} – ${_fmtPhaseDate(p.end)}</div>
-      <div class="od-phase-sub">${sub}</div>
-      ${barHtml}
+  const d0 = new Date(phases[0].start+'T00:00:00');
+  const d1 = new Date(phases[2].end+'T00:00:00');
+  const span = Math.round((d1 - d0) / DAY) + 1;
+  const len = p => Math.round((new Date(p.end+'T00:00:00') - new Date(p.start+'T00:00:00')) / DAY) + 1;
+
+  // Kop: aftellen, huidige fase of afgerond
+  const cur = phases.find(p => todayStr >= p.start && todayStr <= p.end);
+  let big, small;
+  if(todayStr < phases[0].start){
+    const n = Math.ceil((d0 - now) / DAY);
+    big = String(n); small = n === 1 ? 'dag tot de rig' : 'dagen tot de rig';
+  } else if(cur){
+    const day = Math.floor((now - new Date(cur.start+'T00:00:00')) / DAY) + 1;
+    big = cur.name; small = `dag ${day} van ${len(cur)}`;
+  } else {
+    big = '✓'; small = 'Roland Garros 2027 zit erop';
+  }
+
+  // Vandaag-marker op de lijn (alleen binnen de periode)
+  let marker = '';
+  if(todayStr >= phases[0].start && todayStr <= phases[2].end){
+    const pos = Math.min(100, ((now - d0) / DAY) / span * 100);
+    marker = `<div class="od-clock-today" style="left:${pos.toFixed(2)}%"><span>vandaag</span></div>`;
+  }
+
+  const segs = phases.map(p => {
+    const state = todayStr > p.end ? 'past' : (todayStr >= p.start ? 'current' : 'future');
+    return `<div class="od-clock-seg od-seg-${p.key} is-${state}" style="flex:${len(p)}">
+      <div class="od-clock-bar"></div>
+      <div class="od-clock-name">${p.name}</div>
+      <div class="od-clock-dates">${_fmtPhaseDate(p.start)} – ${_fmtPhaseDate(p.end)}</div>
     </div>`;
-  }).join('') + '</div>';
+  }).join('');
+
+  el.innerHTML = `<div class="od-clock">
+    <div class="od-clock-count"><span class="od-clock-big">${esc(big)}</span><span class="od-clock-small">${esc(small)}</span></div>
+    <div class="od-clock-line">${segs}${marker}</div>
+  </div>`;
+}
+
+// Ochtend/Avond-knoppen houden de verborgen select bij
+function odSetShift(v){
+  const sel = document.getElementById('od-shift');
+  if(sel && v){ sel.value = v; sel.dispatchEvent(new Event('change')); }
+  odSyncShift();
+}
+function odSyncShift(){
+  const v = document.getElementById('od-shift')?.value || 'ochtend';
+  document.querySelectorAll('.od-shift-seg button').forEach(b => {
+    const on = b.dataset.shift === v;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
 }
 
 function buildOverdracht(){
@@ -3859,6 +3888,7 @@ function buildOverdracht(){
   dateEl   ?.addEventListener('change', window._odConceptSave);
   shiftEl  ?.addEventListener('change', window._odConceptSave);
 
+  odSyncShift();
   renderOdPhaseStrip();
   renderOdLog();
   } catch(e){ console.error('buildOverdracht error', e); }
@@ -3978,13 +4008,6 @@ window.renderOdLog = function renderOdLog(){
     groups[e.date].push(e);
   });
 
-  const OD_COLORS = [
-    {bg:'rgba(193,68,14,.12)',border:'rgba(193,68,14,.35)',text:'#7a2e06'},
-    {bg:'rgba(45,90,27,.12)', border:'rgba(45,90,27,.35)', text:'#1e4d10'},
-    {bg:'rgba(100,80,160,.12)',border:'rgba(100,80,160,.35)',text:'#4a3a7a'},
-    {bg:'rgba(20,100,140,.12)',border:'rgba(20,100,140,.35)',text:'#0e4f6e'},
-    {bg:'rgba(180,130,20,.12)',border:'rgba(180,130,20,.35)',text:'#7a5800'},
-  ];
   const today = localDateStr();
   const _fourDaysAgo = new Date(); _fourDaysAgo.setDate(_fourDaysAgo.getDate() - 4);
   const fourDaysAgoStr = localDateStr(_fourDaysAgo);
@@ -4000,7 +4023,6 @@ window.renderOdLog = function renderOdLog(){
     });
     const d2 = new Date(date + 'T12:00:00');
     const dateLabel = d2.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
-    const col = OD_COLORS[idx % OD_COLORS.length];
 
     const itemsHtml = items.map(e => {
       const todoItems  = Array.isArray(e.todo) ? e.todo : [];
@@ -4042,7 +4064,7 @@ window.renderOdLog = function renderOdLog(){
     }).join('');
 
     return `<div class="section" style="padding:0;background:none;border:none;box-shadow:none;margin-bottom:8px;">
-      <div class="od-day-header" onclick="odToggle('${gid}')" style="background:${col.bg};border-color:${col.border};color:${col.text}">
+      <div class="od-day-header" onclick="odToggle('${gid}')">
         <span class="od-day-label">${dateLabel}${isToday?' <span class="od-today">vandaag</span>':''}</span>
         <span class="od-day-count">${items.length} overdracht${items.length>1?'en':''}</span>
         <span class="od-day-chev" id="chev-${gid}">${autoCollapse?'▸':'▾'}</span>

@@ -1135,24 +1135,30 @@ window._loadXLSX = function(cb){
       <div class="section-header"><div class="section-icon">⚡</div><span class="section-title">Openstaande acties</span><span id="od-open-count" style="margin-left:auto;font-size:10px;font-family:'DM Mono',monospace;font-weight:700;color:var(--clay);letter-spacing:.04em;"></span></div>
       <div id="od-open-items"></div>
     </div>
-    <div class="section" style="margin-top:8px;">
-      <div class="section-header"><div class="section-icon">📋</div><span class="section-title">Nieuwe overdracht</span></div>
-      <div style="display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;">
-        <div style="display:flex;gap:8px;">
-          <select id="od-name" class="modal-input" style="flex:1;"></select>
-          <select id="od-shift" class="modal-input" style="flex:1;">
-            <option value="ochtend">🌅 Ochtend</option>
-            <option value="avond">🌙 Avond</option>
-          </select>
+    <div class="section od-slip">
+      <div class="od-slip-head">
+        <h2 class="od-slip-title">Nieuwe overdracht</h2>
+        <div class="od-shift-seg" role="radiogroup" aria-label="Shift">
+          <button type="button" role="radio" data-shift="ochtend" onclick="odSetShift('ochtend')">🌅 Ochtend</button>
+          <button type="button" role="radio" data-shift="avond" onclick="odSetShift('avond')">🌙 Avond</button>
         </div>
-        <input type="date" id="od-date" class="modal-input">
-        <textarea id="od-verslag" class="modal-input" rows="4" maxlength="2000" placeholder="📋 Dagverslag — wat is er gedaan?" style="resize:vertical;" oninput="odWordCount('od-verslag','od-verslag-wc')"></textarea>
-        <div class="od-wc" id="od-verslag-wc">0 woorden</div>
-        <div class="od-todo-label">📌 To do voor volgende ploeg</div>
-        <div id="od-todo-builder"></div>
-        <button class="od-add-todo-btn" onclick="addOdTodoInput(false)" type="button" style="touch-action:manipulation;">+ Punt toevoegen</button>
-        <button class="overdracht-btn" onclick="saveOverdracht()" style="touch-action:manipulation;">Overdracht opslaan</button>
+        <select id="od-shift" hidden aria-hidden="true" tabindex="-1">
+          <option value="ochtend">Ochtend</option>
+          <option value="avond">Avond</option>
+        </select>
       </div>
+      <div class="od-slip-row">
+        <label class="od-field-wrap"><span class="od-field-label">Van</span><select id="od-name" class="od-input"></select></label>
+        <label class="od-field-wrap"><span class="od-field-label">Datum</span><input type="date" id="od-date" class="od-input"></label>
+      </div>
+      <label class="od-field-wrap"><span class="od-field-label">Dagverslag</span>
+        <textarea id="od-verslag" class="od-input od-verslag" rows="5" maxlength="2000" placeholder="Wat is er vandaag gedaan, wat liep anders dan gepland?" oninput="odWordCount('od-verslag','od-verslag-wc')"></textarea>
+      </label>
+      <div class="od-wc" id="od-verslag-wc">0 woorden</div>
+      <div class="od-todo-label">Voor de volgende ploeg</div>
+      <div id="od-todo-builder"></div>
+      <button class="od-add-todo-btn" onclick="addOdTodoInput(false)" type="button">+ Punt toevoegen</button>
+      <button class="overdracht-btn od-save" onclick="saveOverdracht()">Overdracht opslaan</button>
     </div>
     <div class="section" style="margin-top:8px;">
       <div class="section-header"><div class="section-icon">📁</div><span class="section-title">Overdrachten</span></div>
