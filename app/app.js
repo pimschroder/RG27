@@ -2668,18 +2668,13 @@ function _doExportToExcel(){  // bewaard als alias; verwijderd in volgende oprui
   XLSX.writeFile(wb, filename);
 }
 
-const DEFAULT_USERS = ["Jules","Robin","Aaron","Jarno","Rosan","Anne-Gert","Gaëlle","Pim","Remco","Peter","Emil","Damian","Lucas","Michiel"];
+const DEFAULT_USERS = ["Jarno","Jules","Peter","Pim","Remco","Robin","Rosan"];
 
 // Avatar-foto's per gebruiker — voeg hier namen + bestandsnamen toe
 const USER_AVATARS = {
   "Pim":      "images/avatars/Pim.png",
-  "Emil":     "images/avatars/Emil.png",
   "Jules":    "images/avatars/Jules.png",
   "Rosan":    "images/avatars/Rosan.png",
-  "Aaron":    "images/avatars/Aaron.png",
-  "Damian":   "images/avatars/Damian.png",
-  "Lucas":    "images/avatars/Lucas.png",
-  "Anne-Gert": "images/avatars/Anne-Gert.png",
   "Jarno":     "images/avatars/Jarno.png",
   "Peter":     "images/avatars/Peter.jpeg",
   "Remco":     "images/avatars/Remco.png",
