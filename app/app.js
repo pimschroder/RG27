@@ -68,9 +68,8 @@
 
   async function storeAssetToken(token){
     try{
-      const c = await caches.open('rg-auth');
-      if(token) await c.put('/__rg_asset_token', new Response(JSON.stringify({ token, url: SUPABASE_URL, key: SUPABASE_KEY })));
-      else await c.delete('/__rg_asset_token');
+      // Foto's komen weer van de site zelf: geen token meer bewaren, oude opruimen
+      await caches.delete('rg-auth');
     }catch(e){}
   }
 
