@@ -3659,7 +3659,9 @@ function adminRestoreBackup(idx){
   } catch(e){ showToast('Backup terugzetten mislukt.'); }
 }
 
-function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+// Tekst als JS-argument binnen een onclick-attribuut: JSON-string, daarna HTML-escaped
+function jsArg(s){ return esc(JSON.stringify(String(s == null ? "" : s))); }
 
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('img').forEach(img => {
@@ -4271,7 +4273,7 @@ function removeUser(name){
       const conf = document.createElement('div');
       conf.className = 'user-row-confirm';
       conf.innerHTML = `<span style="font-size:11px;color:var(--clay);">Verwijderen?</span>
-        <button onclick="doRemoveUser('${esc(name)}')" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:'DM Mono',monospace;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Ja</button>
+        <button onclick="doRemoveUser(${jsArg(name)})" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:'DM Mono',monospace;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Ja</button>
         <button onclick="this.closest('.user-row-confirm').remove();row.querySelector('.user-row-del').style.display='flex';" style="background:none;border:1px solid var(--border);color:var(--ink);font-family:'DM Mono',monospace;font-size:10px;padding:5px 10px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Nee</button>`;
       row.querySelector('.user-row-del').style.display = 'none';
       row.appendChild(conf);
@@ -4377,13 +4379,13 @@ function buildUsers(){
       ? `<img src="${av}" class="user-row-avatar" alt="${esc(name)}">`
       : `<span class="user-row-avatar user-row-initials">${name.substring(0,2).toUpperCase()}</span>`;
     return `<div class="user-row" data-name="${esc(name)}">
-      <div class="user-row-main" onclick="_uploadAvatar('${esc(name)}')" style="cursor:pointer;touch-action:manipulation;" title="Foto uploaden">
+      <div class="user-row-main" onclick="_uploadAvatar(${jsArg(name)})" style="cursor:pointer;touch-action:manipulation;" title="Foto uploaden">
         ${avatarHtml}
         <span class="user-row-name">${esc(name)}</span>
       </div>
       <div class="user-row-btns">
-        <button class="user-row-edit" onclick="startRenameUser('${esc(name)}')" ontouchend="event.preventDefault();startRenameUser('${esc(name)}');" style="touch-action:manipulation;">Naam wijzigen</button>
-        <button class="user-row-del" onclick="removeUser('${esc(name)}')" ontouchend="event.preventDefault();removeUser('${esc(name)}');" style="touch-action:manipulation;">✕</button>
+        <button class="user-row-edit" onclick="startRenameUser(${jsArg(name)})" ontouchend="event.preventDefault();startRenameUser(${jsArg(name)});" style="touch-action:manipulation;">Naam wijzigen</button>
+        <button class="user-row-del" onclick="removeUser(${jsArg(name)})" ontouchend="event.preventDefault();removeUser(${jsArg(name)});" style="touch-action:manipulation;">✕</button>
       </div>
     </div>`;
   }).join('');

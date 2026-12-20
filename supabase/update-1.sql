@@ -38,7 +38,8 @@ declare
   ms  bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   reqs jsonb;
 begin
-  if length(n) < 2 or length(n) > 40 then
+  -- Alleen letters (ook é, ü), cijfers, spatie, punt en streepje: geen ' " < > enz.
+  if length(n) < 2 or length(n) > 40 or n !~ '^[[:alpha:][:digit:] .-]+$' then
     return 'ongeldig';
   end if;
 
