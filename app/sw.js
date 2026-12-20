@@ -1,6 +1,5 @@
-const CACHE = 'rg2027-v108';
-const ASSET_CACHE = 'rg-assets-1'; // afgeschermde afbeeldingen; ophogen als de afbeeldingen veranderen
-const KEEP = [CACHE, ASSET_CACHE, 'rg-auth'];
+const CACHE = 'rg2027-v111';
+const KEEP = [CACHE];
 const STATIC = [
   './',
   './index.html',
@@ -94,13 +93,6 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Afbeeldingen: uit de afgeschermde opslag met het token van de ingelogde gebruiker.
-  // Lukt dat niet (nog niet geüpload, niet ingelogd), dan het bestand van de site zelf.
-  if (url.origin === self.location.origin && url.pathname.includes('/images/') && e.request.method === 'GET') {
-    e.respondWith(serveAsset(e.request, url));
-    return;
-  }
-
   // Eigen bestanden (HTML, JS, CSS, images): cache-first, update op achtergrond
   if (url.origin === self.location.origin) {
     e.respondWith(
@@ -116,27 +108,3 @@ self.addEventListener('fetch', e => {
     return;
   }
 });
-
-async function serveAsset(request, url) {
-  const cache = await caches.open(ASSET_CACHE);
-  const key = url.origin + url.pathname;
-  const cached = await cache.match(key);
-  if (cached) return cached;
-  try {
-    const auth = await (await caches.open('rg-auth')).match('/__rg_asset_token');
-    if (auth) {
-      const { token, url: supaUrl, key: apiKey } = await auth.json();
-      const path = decodeURIComponent(url.pathname.slice(url.pathname.indexOf('/images/') + 8));
-      const objUrl = supaUrl + '/storage/v1/object/authenticated/rg-assets/' + path.split('/').map(encodeURIComponent).join('/');
-      const res = await fetch(objUrl, { headers: { Authorization: 'Bearer ' + token, apikey: apiKey } });
-      if (res.ok) { cache.put(key, res.clone()); return res; }
-    }
-  } catch (err) {}
-  try {
-    const res = await fetch(request);
-    if (res.ok) cache.put(key, res.clone());
-    return res;
-  } catch (err) {
-    return new Response('', { status: 504 });
-  }
-}

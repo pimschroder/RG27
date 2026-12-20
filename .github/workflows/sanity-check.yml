@@ -29,7 +29,7 @@ jobs:
       - name: Synchronisatietest (nagebootste telefoons en database)
         run: node tests/sync.test.js
 
-      - name: Avatar-consistentie (USER_AVATARS ↔ bestanden in assets/)
+      - name: Avatar-consistentie (USER_AVATARS ↔ bestanden in app/images/)
         run: |
           node -e '
             const fs = require("fs");
@@ -60,7 +60,7 @@ jobs:
 
             // 2. Elk avatar-pad in USER_AVATARS moet ook echt bestaan als bestand
             for (const { name, path } of avatarEntries) {
-              if (!fs.existsSync(path.replace(/^images\//, "assets/"))) {
+              if (!fs.existsSync("app/" + path)) {
                 console.error("❌ USER_AVATARS[\"" + name + "\"] wijst naar " + path + " — bestand bestaat niet");
                 hasError = true;
               }
@@ -79,13 +79,13 @@ jobs:
             grep -q "$f" app/index.html && echo "✓ index.html verwijst naar $f" || { echo "❌ index.html mist referentie naar $f"; exit 1; }
           done
 
-      - name: Elke afbeelding die de app gebruikt bestaat in assets/
+      - name: Elke afbeelding die de app gebruikt bestaat in app/images/
         run: |
           node -e '
             const fs = require("fs");
             const src = fs.readFileSync("app/index.html", "utf8") + fs.readFileSync("app/app.js", "utf8");
-            const used = new Set([...src.matchAll(/images\/[^"\x27`)]+\.(?:png|jpe?g)/g)].map(m => m[0].replace(/^images\//, "assets/")));
+            const used = new Set([...src.matchAll(/images\/[^"\x27`)]+\.(?:png|jpe?g)/g)].map(m => "app/" + m[0]));
             const missing = [...used].filter(p => !fs.existsSync(p));
-            if (missing.length) { console.error("❌ Ontbreekt in assets/: " + missing.join(", ")); process.exit(1); }
-            console.log("✓ " + used.size + " afbeeldingen gevonden in assets/");
+            if (missing.length) { console.error("❌ Ontbreekt in app/images/: " + missing.join(", ")); process.exit(1); }
+            console.log("✓ " + used.size + " afbeeldingen gevonden in app/images/");
           '

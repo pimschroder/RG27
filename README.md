@@ -7,7 +7,7 @@ Web-app voor de opbouw van Roland-Garros: checklists per court, commentaar en ga
 | Map | Inhoud | Online? |
 |---|---|---|
 | `app/` | De app zelf: HTML, JavaScript, CSS, service worker | Ja, dit is de map die gepubliceerd wordt |
-| `assets/` | Plattegronden, audioplannen en teamfoto's | Nee. Upload naar Supabase Storage, bucket `rg-assets` (zelfde mappen) |
+| `app/images/` | Plattegronden, audioplannen en teamfoto's | Ja, als deel van `app/` |
 | `bronbestanden/` | Originele tekeningen (pdf) waar de afbeeldingen uit komen | Nee |
 | `supabase/` | Database (`setup.sql`, `update-1.sql`) en de functie voor pushmeldingen | Nee, in Supabase draaien/installeren |
 | `google-sheet/` | Script voor de live coördinator-sheet | Nee, plakken in Google Apps Script |
@@ -21,7 +21,7 @@ Web-app voor de opbouw van Roland-Garros: checklists per court, commentaar en ga
 python3 tools/serve.py
 ```
 
-Open daarna http://127.0.0.1:8127. De server haalt `/images/...` uit `assets/`, zoals de app dat online uit Supabase Storage doet.
+Open daarna http://127.0.0.1:8127.
 
 Synchronisatietest: `node tests/sync.test.js`
 
