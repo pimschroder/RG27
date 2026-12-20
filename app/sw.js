@@ -1,4 +1,4 @@
-const CACHE = 'rg2027-v107';
+const CACHE = 'rg2027-v108';
 const ASSET_CACHE = 'rg-assets-1'; // afgeschermde afbeeldingen; ophogen als de afbeeldingen veranderen
 const KEEP = [CACHE, ASSET_CACHE, 'rg-auth'];
 const STATIC = [

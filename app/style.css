@@ -332,3 +332,16 @@
 .prep-note-text{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--ink);line-height:1.45}
 .prep-note-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:10px;color:#999;letter-spacing:.03em}
 .prep-empty{font-size:11px;color:#aaa;padding:8px 4px;letter-spacing:.04em}
+
+/* ── Kop 2027: jaartal in krijtlijnen op de baseline van de baan ── */
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;pointer-events:none;
+  background:linear-gradient(rgba(245,237,216,.82),rgba(245,237,216,.82)) left bottom/100% 3px no-repeat,
+             linear-gradient(rgba(245,237,216,.82),rgba(245,237,216,.82)) center bottom/3px 14px no-repeat}
+header h1{color:#F5EDD8}
+.header-inner{padding-bottom:46px}
+.header-inner>div:first-child{position:relative;z-index:1}
+.header-year{position:absolute;right:32px;bottom:calc(3px - .085em);z-index:0;pointer-events:none;user-select:none;
+  font-family:"Playfair Display",serif;font-weight:900;font-size:clamp(96px,17vw,184px);line-height:1;letter-spacing:-.01em;
+  font-variant-numeric:lining-nums;color:transparent;-webkit-text-stroke:2px rgba(245,237,216,.5)}
+@media (max-width:600px){.header-inner{padding-bottom:70px}.header-year{right:14px;font-size:clamp(64px,22vw,92px);-webkit-text-stroke-width:1.5px}}
+@media print{.header-year{display:none}}
