@@ -60,8 +60,8 @@ jobs:
 
             // 2. Elk avatar-pad in USER_AVATARS moet ook echt bestaan als bestand
             for (const { name, path } of avatarEntries) {
-              if (!fs.existsSync("app/" + path)) {
-                console.error("❌ USER_AVATARS[\"" + name + "\"] wijst naar " + path + " — bestand bestaat niet");
+              if (!fs.existsSync("app/" + path + ".enc")) {
+                console.error("❌ USER_AVATARS[\"" + name + "\"] wijst naar " + path + " — versleuteld bestand (.enc) bestaat niet");
                 hasError = true;
               }
             }
@@ -84,8 +84,17 @@ jobs:
           node -e '
             const fs = require("fs");
             const src = fs.readFileSync("app/index.html", "utf8") + fs.readFileSync("app/app.js", "utf8");
-            const used = new Set([...src.matchAll(/images\/[^"\x27`)]+\.(?:png|jpe?g)/g)].map(m => "app/" + m[0]));
+            const used = new Set([...src.matchAll(/images\/[^"\x27`)?]+\.(?:png|jpe?g)/g)].map(m => "app/" + m[0] + ".enc"));
             const missing = [...used].filter(p => !fs.existsSync(p));
             if (missing.length) { console.error("❌ Ontbreekt in app/images/: " + missing.join(", ")); process.exit(1); }
-            console.log("✓ " + used.size + " afbeeldingen gevonden in app/images/");
+            console.log("✓ " + used.size + " versleutelde afbeeldingen gevonden in app/images/");
           '
+
+      - name: Geen onversleutelde afbeeldingen of bronbestanden op de site
+        run: |
+          plain=$(find app -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.pdf' -o -iname '*.heic' \))
+          if [ -n "$plain" ]; then echo "❌ Onversleuteld op de site:"; echo "$plain"; exit 1; fi
+          bad=$(find app/images -type f -name '*.enc' -print0 | while IFS= read -r -d '' f; do [ "$(head -c 4 "$f")" = "RGE1" ] || echo "$f"; done)
+          if [ -n "$bad" ]; then echo "❌ Geen versleuteld bestand:"; echo "$bad"; exit 1; fi
+          [ ! -e bronbestanden ] || { echo "❌ bronbestanden/ hoort niet in de repo"; exit 1; }
+          echo "✓ Alleen versleutelde afbeeldingen"

@@ -1,5 +1,8 @@
-const CACHE = 'rg2027-v119';
-const KEEP = [CACHE];
+const CACHE = 'rg2027-v120';
+// Sleutel voor de afbeeldingen: alleen aanwezig na inloggen (zie storeImageKey in app.js)
+const KEY_CACHE = 'rg-key';
+const KEY_URL = '/__rg_image_key';
+const KEEP = [CACHE, KEY_CACHE];
 const STATIC = [
   './',
   './index.html',
@@ -93,7 +96,15 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Eigen bestanden (HTML, JS, CSS, images): cache-first, update op achtergrond
+  // Afbeeldingen staan versleuteld op de site (images/<pad>.enc) en worden hier
+  // pas ontsleuteld als het apparaat de sleutel heeft, dus na inloggen.
+  if (url.origin === self.location.origin && url.pathname.includes('/images/')
+      && !url.pathname.endsWith('.enc') && e.request.method === 'GET') {
+    e.respondWith(serveEncrypted(url));
+    return;
+  }
+
+  // Eigen bestanden (HTML, JS, CSS, overig): cache-first, update op achtergrond
   if (url.origin === self.location.origin) {
     e.respondWith(
       caches.open(CACHE).then(async c => {
@@ -108,3 +119,48 @@ self.addEventListener('fetch', e => {
     return;
   }
 });
+
+// ── Versleutelde afbeeldingen ──
+const MIME = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', gif:'image/gif' };
+let _key = null, _keyB64 = null;
+
+async function imageKey(){
+  const r = await (await caches.open(KEY_CACHE)).match(KEY_URL);
+  if (!r) { _key = _keyB64 = null; return null; }
+  const b64 = (await r.text()).trim();
+  if (b64 !== _keyB64) {
+    const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    _key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+    _keyB64 = b64;
+  }
+  return _key;
+}
+
+async function encBytes(encUrl){
+  const c = await caches.open(CACHE);
+  const req = new Request(encUrl);
+  const get = async () => {
+    try { const r = await fetch(req, { cache: 'no-cache' }); if (r.ok) { await c.put(req, r.clone()); return r; } }
+    catch (err) {}
+    return null;
+  };
+  const cached = await c.match(req);
+  if (cached) { get(); return new Uint8Array(await cached.arrayBuffer()); }   // update op achtergrond
+  const res = await get() || await new Promise(r => setTimeout(r, 600)).then(get);  // één keer opnieuw bij slecht netwerk
+  return res ? new Uint8Array(await res.arrayBuffer()) : null;
+}
+
+async function serveEncrypted(url){
+  try {
+    const key = await imageKey();
+    if (!key) return new Response('', { status: 401, statusText: 'Niet ingelogd' });
+    const buf = await encBytes(url.origin + url.pathname + '.enc');
+    if (!buf || buf.length < 32 || String.fromCharCode(...buf.slice(0, 4)) !== 'RGE1')
+      return new Response('', { status: 404 });
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(4, 16) }, key, buf.slice(16));
+    const ext = (url.pathname.split('.').pop() || '').toLowerCase();
+    return new Response(plain, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+  } catch (err) {
+    return new Response('', { status: 403 });
+  }
+}

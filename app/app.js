@@ -29,9 +29,10 @@
       supaClient = supabase.createClient(url || SUPABASE_URL, key || SUPABASE_KEY);
       window._supaClient = supaClient;
 
-      // Token voor de service worker, zodat die afgeschermde afbeeldingen kan ophalen
+      // Sleutel voor de versleutelde afbeeldingen: ophalen na inloggen, wissen bij uitloggen
       supaClient.auth.onAuthStateChange((event, session)=>{
-        storeAssetToken(session?.access_token || null);
+        if(event === 'SIGNED_OUT') storeImageKey(null);
+        else if(session && event === 'SIGNED_IN') storeImageKey(session);
         if(session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')){
           try{ supaClient.realtime.setAuth(session.access_token); }catch(e){}
         }
@@ -55,7 +56,7 @@
         setSyncStatus("offline");
         return;
       }
-      storeAssetToken(session.access_token);
+      storeImageKey(session);
       startSync();
     } catch(e){
       console.warn("Supabase init failed:", e);
@@ -66,11 +67,30 @@
   // Na inloggen: synchronisatie starten (eenmalig)
   window._startSync = function(){ if(supaClient && !broadcastChannel) startSync(); };
 
-  async function storeAssetToken(token){
+  // De afbeeldingen staan versleuteld op de site. De sleutel staat in Supabase en is
+  // alleen leesbaar voor ingelogde gebruikers; de service worker ontsleutelt ermee.
+  async function storeImageKey(session){
     try{
-      // Foto's komen weer van de site zelf: geen token meer bewaren, oude opruimen
-      await caches.delete('rg-auth');
+      try{ await caches.delete('rg-auth'); }catch(e){}   // oude fotoroute opruimen
+      const c = await caches.open('rg-key');
+      if(!session){ await c.delete('/__rg_image_key'); return; }
+      const { data, error } = await supaClient.from('app_secrets').select('value').eq('name','image_key').maybeSingle();
+      if(error || !data?.value) return;
+      await c.put('/__rg_image_key', new Response(data.value));
+      _reloadImages();
     }catch(e){}
+  }
+  window._clearImageKey = () => storeImageKey(null);
+
+  // Afbeeldingen die mislukten (nog geen sleutel of service worker) opnieuw laden
+  function _reloadImages(){
+    document.querySelectorAll('img').forEach(img => {
+      const src = img.getAttribute('src') || '';
+      if(!src.includes('images/') || (img.complete && img.naturalWidth > 0)) return;
+      if(img.style.display === 'none') img.style.display = '';
+      img.removeAttribute('src');
+      img.setAttribute('src', src);
+    });
   }
 
   // Namen voor het inlogscherm zonder login (alleen de namen)
@@ -1111,6 +1131,7 @@ function logout(){
   } catch(e){}
   window._adminMode = false;
   try{ sessionStorage.removeItem('rg_admin'); }catch(e){}
+  if(window._clearImageKey) window._clearImageKey();
   if(navigator.vibrate) navigator.vibrate(20);
   _updateAdminBtn();
   // Navigate first, always
