@@ -470,3 +470,14 @@ header h1{color:#F5EDD8}
 .gal-photo figcaption{font-size:11px;color:#8a7f6e;margin-top:8px;text-align:center;letter-spacing:.03em}
 main>.gal-photo:first-child{margin-top:0}
 main>.gal-photo+.gal-photo{margin-top:-12px}
+
+/* Gallery: plattegrond en foto als tabbladen */
+.gal-tabs{display:inline-flex;gap:3px;padding:3px;margin-bottom:12px;background:var(--surface);border:1.5px solid var(--border);border-radius:9px}
+.gal-tabs button{font-family:"DM Mono",monospace;font-size:12px;border:none;background:none;color:#8a7f6e;padding:8px 16px;border-radius:6px;cursor:pointer;min-height:38px;transition:background .15s,color .15s}
+.gal-tabs button.on{background:var(--clay-dark);color:#F5EDD8}
+[data-theme="dark"] .gal-tabs button.on{background:var(--clay)}
+.gal-tabs button:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+.court-map-wrap[hidden],.gal-photos[hidden]{display:none !important}
+.gal-photos{margin-bottom:28px}
+.gal-photos .gal-photo{margin:0 0 12px}
+.gal-photos .gal-photo:last-child{margin-bottom:0}

@@ -1341,15 +1341,31 @@ function addGalleryPhotos(){
   Object.entries(GAL_PHOTOS).forEach(([key, srcs]) => {
     const page = document.getElementById('page-gal-' + key);
     if(!page || page.querySelector('.gal-photo')) return;
-    // Onder de plattegrond; zonder plattegrond bovenaan de pagina
-    const map  = page.querySelector('.court-map-wrap');
-    const html = srcs.map((src, i) => `<figure class="gal-photo">
+    const figs = srcs.map((src, i) => `<figure class="gal-photo">
       <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
-      <figcaption>Zo stond het er in 2026${srcs.length > 1 ? ' · ' + (i + 1) + '/' + srcs.length : ''}</figcaption>
+      ${srcs.length > 1 ? `<figcaption>${i + 1} / ${srcs.length}</figcaption>` : ''}
     </figure>`).join('');
-    if(map) map.insertAdjacentHTML('afterend', html);
-    else page.querySelector('main')?.insertAdjacentHTML('afterbegin', html);
+    const map = page.querySelector('.court-map-wrap');
+    if(!map){
+      // Geen plattegrond: alleen de foto's bovenaan
+      page.querySelector('main')?.insertAdjacentHTML('afterbegin', `<div class="gal-photos">${figs}</div>`);
+      return;
+    }
+    // Plattegrond en foto als tabbladen
+    map.insertAdjacentHTML('beforebegin', `<div class="gal-tabs" role="tablist">
+      <button type="button" role="tab" class="on" aria-selected="true" onclick="galTab(this,'plan')">Plattegrond</button>
+      <button type="button" role="tab" aria-selected="false" onclick="galTab(this,'foto')">Foto 2026</button>
+    </div>`);
+    map.insertAdjacentHTML('afterend', `<div class="gal-photos" hidden>${figs}</div>`);
   });
+}
+function galTab(btn, which){
+  const page = btn.closest('.page'); if(!page) return;
+  page.querySelectorAll('.gal-tabs button').forEach(b => {
+    const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  page.querySelector('.court-map-wrap').hidden = which !== 'plan';
+  page.querySelector('.gal-photos').hidden = which !== 'foto';
 }
 document.addEventListener('DOMContentLoaded', addGalleryPhotos);
 

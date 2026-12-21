@@ -42,3 +42,14 @@ ingelogden) en de service worker ontsleutelt de afbeeldingen op het apparaat.
 
 De sleutel staat in `~/RG27-foto-sleutel.txt` (alleen op deze Mac) en in Supabase. Nooit in git.
 De controle op GitHub weigert elke onversleutelde afbeelding of pdf in `app/`.
+
+### Als iemand het team verlaat
+
+Wie ooit heeft ingelogd, kan de afbeeldingssleutel bewaard hebben. Vervang daarom samen met het teamwachtwoord ook de sleutel:
+
+1. Nieuwe sleutel maken (oude eerst wegzetten) en alles opnieuw versleutelen:
+   `mv ~/RG27-foto-sleutel.txt ~/RG27-foto-sleutel-oud.txt`, dan een nieuwe maken met
+   `(umask 077; node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))' > ~/RG27-foto-sleutel.txt)`,
+   `rm tools/afbeeldingen-manifest.json` en `node tools/versleutel-afbeeldingen.mjs`.
+2. In Supabase de waarde van `image_key` in `app_secrets` vervangen (zie `supabase/update-2.sql`).
+3. Cacheversie in `app/sw.js` verhogen en publiceren. Apparaten halen bij de volgende start met internet de nieuwe sleutel op.
