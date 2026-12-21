@@ -468,3 +468,5 @@ header h1{color:#F5EDD8}
 .gal-photo{margin:-8px 0 28px}
 .gal-photo img{display:block;width:100%;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:transparent;aspect-ratio:4/3;object-fit:cover;background:var(--surface)}
 .gal-photo figcaption{font-size:11px;color:#8a7f6e;margin-top:8px;text-align:center;letter-spacing:.03em}
+main>.gal-photo:first-child{margin-top:0}
+main>.gal-photo+.gal-photo{margin-top:-12px}

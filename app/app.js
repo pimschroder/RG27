@@ -1302,19 +1302,32 @@ _startSessionCheck();
 // Foto's van vorig jaar per gallery: komen onder de plattegrond.
 // Nieuwe foto: bestand in images/galleries/foto/ zetten en hier één regel toevoegen.
 const GAL_PHOTOS = {
+  "MCR": ["images/galleries/foto/mcr.jpg"],
+  "INTERCOM": ["images/galleries/foto/intercom.jpg"],
+  "FFT": ["images/galleries/foto/fft-1.jpg", "images/galleries/foto/fft-2.jpg"],
+  "RF-CAMS": ["images/galleries/foto/rf-cams.jpg"],
+  "SL-PRODUCTION": ["images/galleries/foto/sl-production.jpg"],
   "SL-AUDIO": ["images/galleries/foto/sl-audio.jpg"],
+  "SM-PRODUCTION": ["images/galleries/foto/sm-production.jpg"],
   "SM-AUDIO": ["images/galleries/foto/sm-audio.jpg"],
+  "EIC-AIC": ["images/galleries/foto/eic-aic.jpg"],
+  "EVS-SL": ["images/galleries/foto/evs-sl-1.jpg", "images/galleries/foto/evs-sl-2.jpg"],
+  "EVS-PC": ["images/galleries/foto/evs-pc-1.jpg", "images/galleries/foto/evs-pc-2.jpg"],
+  "QC-AUDIO": ["images/galleries/foto/qc-audio.jpg"],
+  "QC-PRODUCTION": ["images/galleries/foto/qc-production.jpg"],
 };
 function addGalleryPhotos(){
   Object.entries(GAL_PHOTOS).forEach(([key, srcs]) => {
     const page = document.getElementById('page-gal-' + key);
-    const map  = page?.querySelector('.court-map-wrap');
-    if(!map || page.querySelector('.gal-photo')) return;
+    if(!page || page.querySelector('.gal-photo')) return;
+    // Onder de plattegrond; zonder plattegrond bovenaan de pagina
+    const map  = page.querySelector('.court-map-wrap');
     const html = srcs.map((src, i) => `<figure class="gal-photo">
       <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
       <figcaption>Zo stond het er in 2026${srcs.length > 1 ? ' · ' + (i + 1) + '/' + srcs.length : ''}</figcaption>
     </figure>`).join('');
-    map.insertAdjacentHTML('afterend', html);
+    if(map) map.insertAdjacentHTML('afterend', html);
+    else page.querySelector('main')?.insertAdjacentHTML('afterbegin', html);
   });
 }
 document.addEventListener('DOMContentLoaded', addGalleryPhotos);

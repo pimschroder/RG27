@@ -1,4 +1,4 @@
-const CACHE = 'rg2027-v118';
+const CACHE = 'rg2027-v119';
 const KEEP = [CACHE];
 const STATIC = [
   './',
