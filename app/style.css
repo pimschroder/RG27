@@ -456,3 +456,15 @@ header h1{color:#F5EDD8}
   .od-seg-qual{min-width:76px}
   .od-clock-dates{white-space:normal;line-height:1.35}
 }
+
+/* Scorebord: oplopende balk over de volle breedte */
+.stats-track{display:none}
+#page-home .stats-track{display:block;grid-column:1/-1;height:8px;background:rgba(245,237,216,.1)}
+#page-home .stats-fill{height:100%;width:0;background:linear-gradient(90deg,var(--clay),var(--clay-light));transition:width .9s cubic-bezier(.34,1.2,.64,1)}
+#page-home .stats-fill.bar-full{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){#page-home .stats-fill{transition:none}}
+
+/* Gallery: foto van vorig jaar onder de plattegrond */
+.gal-photo{margin:-8px 0 28px}
+.gal-photo img{display:block;width:100%;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:transparent;aspect-ratio:4/3;object-fit:cover;background:var(--surface)}
+.gal-photo figcaption{font-size:11px;color:#8a7f6e;margin-top:8px;text-align:center;letter-spacing:.03em}

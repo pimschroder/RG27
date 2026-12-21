@@ -1299,6 +1299,26 @@ _startSessionCheck();
   }catch(e){}
 })();
 
+// Foto's van vorig jaar per gallery: komen onder de plattegrond.
+// Nieuwe foto: bestand in images/galleries/foto/ zetten en hier één regel toevoegen.
+const GAL_PHOTOS = {
+  "SL-AUDIO": ["images/galleries/foto/sl-audio.jpg"],
+  "SM-AUDIO": ["images/galleries/foto/sm-audio.jpg"],
+};
+function addGalleryPhotos(){
+  Object.entries(GAL_PHOTOS).forEach(([key, srcs]) => {
+    const page = document.getElementById('page-gal-' + key);
+    const map  = page?.querySelector('.court-map-wrap');
+    if(!map || page.querySelector('.gal-photo')) return;
+    const html = srcs.map((src, i) => `<figure class="gal-photo">
+      <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
+      <figcaption>Zo stond het er in 2026${srcs.length > 1 ? ' · ' + (i + 1) + '/' + srcs.length : ''}</figcaption>
+    </figure>`).join('');
+    map.insertAdjacentHTML('afterend', html);
+  });
+}
+document.addEventListener('DOMContentLoaded', addGalleryPhotos);
+
 function buildGallery(){
   const d = load();
   if(!d.gal) d.gal = {};
@@ -2480,9 +2500,9 @@ function _doRefresh(){
   const gD = TOP_KEYS.reduce((a,k)=>a+(dones[k]||0),0);
   const gP = pct(gD,gT);
   if(!window._dataReady && gT===0){
-    bar("home-bar",0); txt("home-lbl",""); txt("home-done",""); txt("home-left",""); txt("home-pct","");
+    bar("home-bar",0); bar("home-score-fill",0); txt("home-lbl",""); txt("home-done",""); txt("home-left",""); txt("home-pct","");
   } else {
-    bar("home-bar",gP); txt("home-lbl",gD+" / "+gT);
+    bar("home-bar",gP); bar("home-score-fill",gP); txt("home-lbl",gD+" / "+gT);
     txt("home-done",gD); txt("home-left",gT-gD); txt("home-pct",gP+"%");
   }
 
