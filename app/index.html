@@ -15,8 +15,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="rg27.css">
 
 <!-- XLSX alleen laden als export nodig is -->
 <script>
@@ -38,19 +39,20 @@ window._loadXLSX = function(cb){
 <div class="page active" id="page-login">
   <div class="login-bg">
     <div class="login-card">
-      <div class="login-badge">Stade Roland-Garros · Paris</div>
-      <div class="login-logo">🎾</div>
-      <h1 class="login-title">Opbouw<br><em>Checklist</em></h1>
-      <p class="login-sub">2027 · Édition</p>
+      <div class="rg-login-top">
+        <h1 class="rg-login-mark">RG27</h1>
+        <p class="rg-login-sub">Opbouw · Stade Roland-Garros</p>
+        <div class="rg-timeline" id="login-timeline" aria-hidden="true"></div>
+      </div>
       <div class="login-form">
         <select id="login-name" class="login-input" style="cursor:pointer;" onchange="document.getElementById('login-pw').focus()">
           <option value="" disabled selected>Selecteer jouw naam…</option>
         </select>
         <div style="position:relative;width:100%;">
           <input type="password" id="login-pw" placeholder="Wachtwoord" class="login-input" onkeydown="if(event.key==='Enter')doLogin()" style="padding-right:44px;width:100%;">
-          <button type="button" onclick="(function(b){var i=document.getElementById('login-pw');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';})(this)" style="position:absolute;right:0;top:0;bottom:0;width:44px;background:none;border:none;cursor:pointer;font-size:16px;color:#aaa;touch-action:manipulation;">👁</button>
+          <button type="button" onclick="(function(b){var i=document.getElementById('login-pw');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';})(this)" style="position:absolute;right:0;top:0;bottom:0;width:44px;background:none;border:none;cursor:pointer;font-size:16px;color:var(--rg-soft);touch-action:manipulation;">👁</button>
         </div>
-        <button class="login-btn" onclick="doLogin()">Toegang →</button>
+        <button class="login-btn" onclick="doLogin()">Inloggen</button>
         <button type="button" class="access-req-link" onclick="toggleAccessRequest()" style="touch-action:manipulation;">Geen account? Toegang aanvragen →</button>
         <div id="access-req-form" style="display:none;flex-direction:column;gap:8px;">
           <input type="text" id="access-req-name" class="login-input" placeholder="Jouw naam" maxlength="40" onkeydown="if(event.key==='Enter')submitAccessRequest()">
@@ -59,71 +61,51 @@ window._loadXLSX = function(cb){
         <div id="access-req-feedback" style="display:none;font-size:11px;color:rgba(255,255,255,.65);text-align:center;margin-top:2px;"></div>
       </div>
       <p class="login-hint">Gravity Media · Production</p>
-      <div id="login-sync-status" style="margin-top:12px;font-size:10px;color:#aaa;letter-spacing:.08em;">☁️ Supabase sync actief</div>
+      <div id="login-sync-status" style="margin-top:12px;font-size:10px;color:var(--rg-soft);letter-spacing:.08em;">☁️ Supabase sync actief</div>
     </div>
   </div>
 </div>
 
 <div class="page" id="page-home">
-  <header>
-    <div class="header-inner">
-      <div>
-        <div class="rg-badge">Stade Roland-Garros · Paris</div>
-        <h1>Opbouw<br><em>Checklist</em></h1>
-        <div class="header-sub">Courts · Commentaar · Gallery's</div>
+  <header class="rg-head" id="home-head">
+    <div class="rg-head-top">
+      <span class="rg-mark">RG27</span>
+      <button type="button" class="rg-avatar" id="home-avatar" aria-haspopup="true" aria-expanded="false">
+        <span class="rg-avatar-name" id="logged-in-user"></span>
+        <span class="rg-avatar-pic" id="user-bar-avatar"></span>
+        <span id="sync-status" class="offline" role="status">Offline</span>
+        <span class="rg-avatar-req" id="home-avatar-req" hidden></span>
+      </button>
+      <div class="rg-menu" id="home-menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="admin-btn" class="rg-menu-item" onclick="openAdminModal()" style="display:none">🔒 Admin<span id="admin-req-dot" class="rg-menu-count" style="display:none"></span></button>
+        <button type="button" role="menuitem" class="rg-menu-item dark-toggle" onclick="toggleDark()">🌙 Donkere modus</button>
+        <button type="button" role="menuitem" class="rg-menu-item" onclick="logout()">↩ Uitloggen</button>
+        <div class="rg-menu-meta"><span id="home-menu-sync">Offline</span><br><span id="last-update-label">Geen wijzigingen</span></div>
       </div>
-      <div class="header-year" aria-label="Editie 2027">2027</div>
     </div>
+    <div class="rg-timeline" id="home-timeline" aria-hidden="true"></div>
+    <div class="rg-head-line"><span id="home-head-line"></span><span id="home-total"></span></div>
   </header>
-  <div class="user-bar">
-    <span class="last-update" id="last-update-label">Geen wijzigingen</span>
-    <span id="sync-status" class="offline">Offline</span>
-    <span class="user-bar-label" id="logged-in-user"></span>
-    <span id="user-bar-avatar"></span>
-    <button id="admin-btn" class="admin-btn" onclick="openAdminModal()" style="display:none;touch-action:manipulation;">🔒<span id="admin-req-dot" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--clay);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;font-family:'DM Mono',monospace;min-width:14px;text-align:center;"></span></button>
-    <button class="dark-toggle" onclick="toggleDark()" title="Donkere modus" style="touch-action:manipulation;">🌙</button>
-    <button class="userbar-logout-btn" onclick="logout()" ontouchend="event.preventDefault();logout();" title="Uitloggen" style="touch-action:manipulation;min-width:44px;min-height:44px;">↩</button>
-  </div>
-  <div class="progress-wrap">
-    <div class="progress-inner">
-      <div class="progress-track"><div class="progress-fill" id="home-bar"></div></div>
-      <div class="progress-label" id="home-lbl">0 / 0</div>
+  <main class="rg-home">
+    <div class="rg-row" id="prep-home-card" onclick="goTo('page-prep')" role="button" tabindex="0">
+      <span class="rg-row-icon">🧳</span>
+      <span class="rg-row-text"><b>Prep</b><small id="prep-home-sub">Spullen en notes</small></span>
+      <span class="rg-mini"><i id="prep-home-bar" style="width:0%"></i></span>
+      <span class="rg-row-pct" id="prep-home-pct"></span>
     </div>
-  </div>
-  <main>
-    <div class="dash-card" id="prep-home-card" onclick="goTo('page-prep')" style="border-left:4px solid var(--gold, #C9A84C);margin-bottom:14px;touch-action:manipulation;">
-      <div class="dash-card-icon">🧳</div>
-      <div class="dash-card-title">Prep</div>
-      <div class="dash-card-track"><div class="dash-card-fill" id="prep-home-bar" style="width:0%"></div></div>
-      <div class="dash-card-footer">
-        <span class="dash-card-count" id="prep-home-sub">Spullen en notes</span>
-        <span class="dash-card-pct" id="prep-home-pct"></span>
-      </div>
-    </div>
-    <div class="stats-bar">
-      <div class="stat-card"><span class="stat-number" id="home-done">0</span><span class="stat-label">Voltooid</span></div>
-      <div class="stat-card"><span class="stat-number" id="home-left">0</span><span class="stat-label" id="home-left-label">Resterend</span></div>
-      <div class="stat-card"><span class="stat-number" id="home-pct">0%</span><span class="stat-label">Gereed</span></div>
-      <div class="stats-track" aria-hidden="true"><div class="stats-fill" id="home-score-fill"></div></div>
-    </div>
-    <div class="dash-grid" id="dash-grid"></div>
+    <div class="rg-tiles" id="dash-grid"></div>
 
     <div class="completion-msg" id="home-done-msg">
       <h2>Terrain est prêt !</h2>
       <p>Alle secties zijn afgevinkt — Roland Garros kan beginnen.</p>
     </div>
-    <div class="dash-card od-badge-wrap" onclick="goTo('page-overdracht')" style="border-left:4px solid var(--green);touch-action:manipulation;">
+    <div class="rg-row od-badge-wrap" onclick="goTo('page-overdracht')" role="button" tabindex="0">
+      <span class="rg-row-icon">📋</span>
+      <span class="rg-row-text"><b>Shift Overdracht</b><small id="od-home-sub">Bekijk en schrijf overdrachten</small><span id="od-home-todos" style="display:none"></span></span>
       <span class="od-badge" id="od-badge" hidden></span>
-      <div class="dash-card-icon">📋</div>
-      <div class="dash-card-title">Shift Overdracht</div>
-      <div id="od-home-todos" style="display:none;margin:4px 0 6px;"></div>
-      <div class="dash-card-track"><div class="dash-card-fill" id="od-home-bar" style="width:0%;background:var(--green)"></div></div>
-      <div class="dash-card-footer">
-        <span class="dash-card-count" id="od-home-sub">Bekijk en schrijf overdrachten</span>
-        <span class="dash-card-pct" style="opacity:.8" id="od-home-count"></span>
-      </div>
+      <span class="rg-row-pct rg-row-soft" id="od-home-count"></span>
+      <span class="rg-row-go" aria-hidden="true">›</span>
     </div>
-
   </main>
 </div>
 
@@ -185,8 +167,8 @@ window._loadXLSX = function(cb){
 
 <div class="page" id="page-courts">
   <div class="sub-header"><div class="sub-header-inner">
-    <button class="back-btn" onclick="goTo('page-courts-select')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Courts</div><div class="sub-title">🎾 <em>Courts</em></div></div>
+    <button class="back-btn" onclick="goTo('page-home')">Terug</button>
+    <div><div class="rg-badge" style="margin-bottom:6px">Courts</div><div class="sub-title" id="courts-title">📹 Courts Video</div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="courts-bar"></div></div>
@@ -197,7 +179,7 @@ window._loadXLSX = function(cb){
     <!-- Camera tab -->
     <div id="courts-tab-camera">
     <div class="section">
-      <div class="section-header"><div class="section-icon">📷</div><span class="section-title">Camera</span><span class="section-count" id="courts-count">0/0</span></div>
+      <div class="section-header"><div class="section-icon">📹</div><span class="section-title">Video</span><span class="section-count" id="courts-count">0/0</span></div>
       <div class="checklist" id="list-courts">
         <div class="nav-item" onclick="goTo('page-pc')">
           <div class="nav-item-text">
@@ -509,7 +491,7 @@ window._loadXLSX = function(cb){
 <div class="page" id="page-pc">
   <div class="sub-header"><div class="sub-header-inner">
     <button class="back-btn" onclick="goTo('page-courts')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Court PC</div><div class="sub-title">📷 Philippe-<em>Chatrier</em></div></div>
+    <div><div class="rg-badge" style="margin-bottom:6px">Court PC</div><div class="sub-title">📹 Philippe-<em>Chatrier</em></div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="pc-bar"></div></div>
@@ -519,7 +501,7 @@ window._loadXLSX = function(cb){
       <img class="court-map" src="images/camera/court-pc.jpg" loading="lazy" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);" style="cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);" alt="Court Philippe-Chatrier camera positions"/>
       <div class="court-map-caption">Court Philippe-Chatrier &nbsp;·&nbsp; Camera Positions &amp; Specifications</div>
     </div><div class="section">
-    <div class="section-header"><div class="section-icon">📷</div><span class="section-title">Court PC — Camera Setup</span><span class="section-count" id="count-pc">0/0</span></div>
+    <div class="section-header"><div class="section-icon">📹</div><span class="section-title">Court PC — Video</span><span class="section-count" id="count-pc">0/0</span></div>
     <div id="list-pc"></div>
   </div></main>
 </div>
@@ -527,7 +509,7 @@ window._loadXLSX = function(cb){
 <div class="page" id="page-sl">
   <div class="sub-header"><div class="sub-header-inner">
     <button class="back-btn" onclick="goTo('page-courts')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Court SL</div><div class="sub-title">📷 Suzanne-<em>Lenglen</em></div></div>
+    <div><div class="rg-badge" style="margin-bottom:6px">Court SL</div><div class="sub-title">📹 Suzanne-<em>Lenglen</em></div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="sl-bar"></div></div>
@@ -537,7 +519,7 @@ window._loadXLSX = function(cb){
       <img class="court-map" src="images/camera/court-sl.jpg" loading="lazy" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);" style="cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);" alt="Court Suzanne-Lenglen camera positions"/>
       <div class="court-map-caption">Court Suzanne-Lenglen &nbsp;·&nbsp; Camera Positions &amp; Specifications</div>
     </div><div class="section">
-    <div class="section-header"><div class="section-icon">📷</div><span class="section-title">Court SL — Camera Setup</span><span class="section-count" id="count-sl">0/0</span></div>
+    <div class="section-header"><div class="section-icon">📹</div><span class="section-title">Court SL — Video</span><span class="section-count" id="count-sl">0/0</span></div>
     <div id="list-sl"></div>
   </div></main>
 </div>
@@ -545,7 +527,7 @@ window._loadXLSX = function(cb){
 <div class="page" id="page-sm">
   <div class="sub-header"><div class="sub-header-inner">
     <button class="back-btn" onclick="goTo('page-courts')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Court SM</div><div class="sub-title">📷 Simonne-<em>Mathieu</em></div></div>
+    <div><div class="rg-badge" style="margin-bottom:6px">Court SM</div><div class="sub-title">📹 Simonne-<em>Mathieu</em></div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="sm-bar"></div></div>
@@ -555,7 +537,7 @@ window._loadXLSX = function(cb){
       <img class="court-map" src="images/camera/court-sm.jpg" loading="lazy" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);" style="cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0);" alt="Court Simonne-Mathieu camera positions"/>
       <div class="court-map-caption">Court Simonne-Mathieu &nbsp;·&nbsp; Camera Positions &amp; Specifications</div>
     </div><div class="section">
-    <div class="section-header"><div class="section-icon">📷</div><span class="section-title">Court SM — Camera Setup</span><span class="section-count" id="count-sm">0/0</span></div>
+    <div class="section-header"><div class="section-icon">📹</div><span class="section-title">Court SM — Video</span><span class="section-count" id="count-sm">0/0</span></div>
     <div id="list-sm"></div>
   </div></main>
 </div>
@@ -563,7 +545,7 @@ window._loadXLSX = function(cb){
 <div class="page" id="page-c14">
   <div class="sub-header"><div class="sub-header-inner">
     <button class="back-btn" onclick="goTo('page-courts')">Terug</button>
-    <div><div class="rg-badge" style="margin-bottom:6px">Court 14</div><div class="sub-title">📷 Camera <em>Setup</em></div></div>
+    <div><div class="rg-badge" style="margin-bottom:6px">Court 14</div><div class="sub-title">📹 Video <em>Setup</em></div></div>
   </div></div>
   <div class="progress-wrap"><div class="progress-inner">
     <div class="progress-track"><div class="progress-fill" id="c14-bar"></div></div>
@@ -575,7 +557,7 @@ window._loadXLSX = function(cb){
       <div class="court-map-caption">Court 14 &nbsp;·&nbsp; Camera Positions &amp; Specifications</div>
     </div>
     <div class="section">
-      <div class="section-header"><div class="section-icon">📷</div><span class="section-title">Court 14 — Camera Setup</span><span class="section-count" id="count-c14">0/0</span></div>
+      <div class="section-header"><div class="section-icon">📹</div><span class="section-title">Court 14 — Video</span><span class="section-count" id="count-c14">0/0</span></div>
       <div id="list-c14"></div>
     </div>
     <div class="completion-msg" id="c14-done-msg">
@@ -1117,7 +1099,7 @@ window._loadXLSX = function(cb){
   <main>
     <div class="section">
       <div class="section-header"><div class="section-icon">👥</div><span class="section-title">Team overzicht</span></div>
-      <div id="persons-list"><p style="color:#aaa;font-size:12px;padding:20px 0;text-align:center;">Nog geen afgevinkte items gevonden.</p></div>
+      <div id="persons-list"><p style="color:var(--rg-soft);font-size:12px;padding:20px 0;text-align:center;">Nog geen afgevinkte items gevonden.</p></div>
     </div>
   </main>
 </div>
@@ -1134,7 +1116,7 @@ window._loadXLSX = function(cb){
     </div>
     <div class="section">
       <div class="section-header"><div class="section-icon">⚠️</div><span class="section-title">Openstaande items</span><span class="section-count" id="problems-count">0</span></div>
-      <div id="problems-list"><p style="color:#aaa;font-size:12px;padding:20px 0;text-align:center;">Geen problemen gevonden 🎾</p></div>
+      <div id="problems-list"><p style="color:var(--rg-soft);font-size:12px;padding:20px 0;text-align:center;">Geen problemen gevonden 🎾</p></div>
     </div>
   </main>
 </div>
@@ -1150,7 +1132,7 @@ window._loadXLSX = function(cb){
   <main>
     <div id="od-phase-strip"></div>
     <div class="section" id="od-open-section" style="display:none;">
-      <div class="section-header"><div class="section-icon">⚡</div><span class="section-title">Openstaande acties</span><span id="od-open-count" style="margin-left:auto;font-size:10px;font-family:'DM Mono',monospace;font-weight:700;color:var(--clay);letter-spacing:.04em;"></span></div>
+      <div class="section-header"><div class="section-icon">⚡</div><span class="section-title">Openstaande acties</span><span id="od-open-count" style="margin-left:auto;font-size:10px;font-family:inherit;font-weight:700;color:var(--clay);letter-spacing:.04em;"></span></div>
       <div id="od-open-items"></div>
     </div>
     <div class="section od-slip">
@@ -1195,8 +1177,8 @@ window._loadXLSX = function(cb){
     <div id="od-edit-todo-builder" style="margin-bottom:4px;"></div>
     <button class="od-add-todo-btn" onclick="addOdTodoInput(true)" type="button" style="touch-action:manipulation;">+ Punt toevoegen</button>
     <div style="display:flex;gap:8px;">
-      <button onclick="closeOdEdit()" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
-      <button onclick="confirmOdEdit()" style="flex:1;padding:11px;background:var(--green);color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation;">Opslaan</button>
+      <button onclick="closeOdEdit()" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
+      <button onclick="confirmOdEdit()" style="flex:1;padding:11px;background:var(--green);color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation;">Opslaan</button>
     </div>
   </div>
 </div>
@@ -1229,7 +1211,7 @@ window._loadXLSX = function(cb){
       <p class="modal-sub">Voer het admin wachtwoord in</p>
       <div style="position:relative;width:100%;">
         <input type="password" id="admin-pw-input" class="modal-input" placeholder="Wachtwoord" onkeydown="if(event.key==='Enter')checkAdminPw()" style="padding-right:44px;">
-        <button type="button" onclick="(function(b){var i=document.getElementById('admin-pw-input');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';})(this)" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#aaa;touch-action:manipulation;padding:4px 8px;">👁</button>
+        <button type="button" onclick="(function(b){var i=document.getElementById('admin-pw-input');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';})(this)" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--rg-soft);touch-action:manipulation;padding:4px 8px;">👁</button>
       </div>
       <p class="modal-error" id="admin-error" style="display:none">Onjuist wachtwoord</p>
       <button class="modal-confirm-btn" onclick="checkAdminPw()">Toegang →</button>
@@ -1284,10 +1266,10 @@ window._loadXLSX = function(cb){
       </div>
       <div id="admin-reset-confirm" style="display:none;margin-top:10px;background:rgba(193,68,14,.08);border:1.5px solid var(--clay);border-radius:10px;padding:12px;text-align:center;">
         <div style="font-size:11px;color:var(--clay-dark);margin-bottom:6px;font-weight:500;">⚠️ Reset <span id="admin-reset-label"></span>?</div>
-        <div style="font-size:10px;color:#888;margin-bottom:10px;">Er wordt automatisch een backup gemaakt.</div>
+        <div style="font-size:10px;color:var(--rg-soft);margin-bottom:10px;">Er wordt automatisch een backup gemaakt.</div>
         <div style="display:flex;gap:8px;justify-content:center;">
-          <button onclick="adminResetConfirm()" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:'DM Mono',monospace;font-size:11px;padding:8px 18px;border-radius:6px;cursor:pointer;touch-action:manipulation;">Ja, reset</button>
-          <button onclick="adminResetCancel()" style="background:none;border:1.5px solid var(--border);color:var(--ink);font-family:'DM Mono',monospace;font-size:11px;padding:8px 14px;border-radius:6px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
+          <button onclick="adminResetConfirm()" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:inherit;font-size:11px;padding:8px 18px;border-radius:6px;cursor:pointer;touch-action:manipulation;">Ja, reset</button>
+          <button onclick="adminResetCancel()" style="background:none;border:1.5px solid var(--border);color:var(--ink);font-family:inherit;font-size:11px;padding:8px 14px;border-radius:6px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
         </div>
       </div>
       <div id="admin-restore-wrap" style="display:none;margin-top:10px;background:rgba(45,90,27,.07);border:1.5px solid rgba(45,90,27,.3);border-radius:10px;padding:10px;"></div>
@@ -1301,7 +1283,7 @@ window._loadXLSX = function(cb){
     <button class="back-btn" onclick="closeAdminModal();goTo('page-home')" style="touch-action:manipulation;">Terug</button>
     <div><div class="rg-badge" style="margin-bottom:4px">Admin</div><div class="sub-title">📋 <em>Activiteit log</em></div></div>
     <div style="display:flex;gap:6px;align-items:center;">
-      <select id="activity-filter" onchange="buildActivity()" style="font-family:'DM Mono',monospace;font-size:10px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;">
+      <select id="activity-filter" onchange="buildActivity()" style="font-family:inherit;font-size:10px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;">
         <option value="today">Vandaag</option>
         <option value="all">Alles</option>
       </select>
@@ -1319,13 +1301,14 @@ window._loadXLSX = function(cb){
 
 <script src="config.js"></script>
 <script src="merge.js"></script>
+<script src="phases.js"></script>
 <script src="app.js"></script>
 <script>
 function _showUpdateBanner(){
   if(document.getElementById('sw-update-banner')) return;
   const b = document.createElement('div');
   b.id = 'sw-update-banner';
-  b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#2D5A1B;color:#fff;font-family:"DM Mono",monospace;font-size:12px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;z-index:9999;';
+  b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#221A12;color:#fff;font-family:inherit;font-size:13px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;z-index:9999;';
   b.innerHTML = '<span>🆕 Nieuwe versie beschikbaar</span><button onclick="window.location.reload()" style="background:#fff;color:#2D5A1B;border:none;border-radius:6px;padding:6px 14px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">Vernieuwen</button>';
   document.body.appendChild(b);
 }

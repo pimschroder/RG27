@@ -1,0 +1,435 @@
+/* RG27-uitstraling. Wordt na style.css geladen en overschrijft die. */
+
+/* ── Kleuren en letters ─────────────────────────────────────────── */
+:root{
+  --rg-bg:#F4EFE6; --rg-tile:#FFFFFF; --rg-line:#E8DCC8;
+  --rg-ink:#221A12; --rg-soft:#857761;
+  --rg-head:#221A12; --rg-head-ink:#F4EFE6; --rg-head-soft:#9C8E76; --rg-head-track:#3A2F22;
+  --rg-accent:#C2501E; --rg-accent-on-dark:#E8835A; --rg-done:#2F7A3B;
+  --rg-radius:12px;
+  --rg-sans:'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --rg-serif:'Playfair Display', Georgia, serif;
+  /* oude namen koppelen aan de nieuwe kleuren */
+  --bg:var(--rg-bg); --surface:var(--rg-tile); --ink:var(--rg-ink); --border:var(--rg-line);
+  --clay:var(--rg-accent); --clay-dark:#9A3B12; --clay-light:var(--rg-accent-on-dark);
+  --green:var(--rg-done); --cream:#EDE5D6; --gold:#C9A84C; --shadow:transparent;
+}
+[data-theme="dark"]{
+  --rg-bg:#17110B; --rg-tile:#241C14; --rg-line:#33291E;
+  --rg-ink:#F4EFE6; --rg-soft:#A89A82;
+  --rg-head:#0F0B07; --rg-head-track:#2E251B;
+  --rg-accent:#E8835A;
+  --cream:#2E251B;
+}
+
+body{
+  font-family:var(--rg-sans);
+  background:var(--rg-bg); color:var(--rg-ink);
+  font-variant-numeric:lining-nums tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* De typemachineletter verdwijnt: alles wat DM Mono had, volgt de gewone letter */
+#av-banner .av-banner-sub,
+#av-banner .av-banner-text,
+#collapse-all-btn,
+#filter-btn,
+#mg-gameover,#mg-start,
+#mg-hdr,
+#mg-level-flash,
+#page-overdracht .od-today,
+#sync-status,
+.access-req-link,
+.admin-action-btn,
+.admin-mgmt-btn span:last-child,
+.admin-mgmt-save-btn,
+.admin-nav-btn span:last-child,
+.admin-req-approve,
+.admin-req-deny,
+.admin-req-time,
+.admin-section-toggle,
+.av-initials,
+.back-btn,
+.cam-note-input,
+.ccl-chip,
+.ccl-filter-btn,
+.court-dot,
+.csb-sub,
+.gal-tabs button,
+.link-chip,
+.login-btn,
+.login-input,
+.logout-btn,
+.mg-action-btn,
+.mg-lb-loading,
+.mg-lb-row,
+.mg-lb-title,
+.mg-quit-btn,
+.modal-confirm-btn,
+.modal-input,
+.nav-pct,
+.note-input,
+.od-action-btn,
+.od-add-todo-btn,
+.od-input,
+.od-item-meta,
+.od-phase-dates,
+.od-select,
+.od-shift-seg button,
+.od-textarea,
+.od-toast,
+.od-todo-check-meta,
+.od-todo-input,
+.od-todo-label,
+.od-todo-urg,
+.od-todo-urgent-badge,
+.od-urgent-badge,
+.od-wc,
+.overdracht-btn,
+.person-count,
+.pos-note-input,
+.pos-subtitle,
+.prep-add-btn,
+.print-btn,
+.problems-btn,
+.quick-prob-resolve,
+.quick-prob-sub-btn,
+.reset-btn,
+.simple-note,
+.status-sel,
+.user-add-btn,
+.user-add-input,
+.user-bar input,
+.user-rename-cancel,
+.user-rename-input,
+.user-rename-save,
+.user-row-edit{
+  font-family:inherit;
+}
+
+/* Geen labels meer in kleine hoofdletters met extra spatiëring */
+#av-banner .av-banner-sub,
+#av-banner .av-banner-text,
+#collapse-all-btn,
+#filter-btn,
+#mg-gameover,#mg-start,
+#mg-hdr,
+#mg-level-flash,
+#page-overdracht .od-day-label::first-letter,
+#page-overdracht .od-today,
+#sync-status,
+.access-req-link,
+.admin-action-btn,
+.admin-mgmt-btn span:last-child,
+.admin-mgmt-save-btn,
+.admin-nav-btn span:last-child,
+.admin-req-approve,
+.admin-req-deny,
+.admin-req-time,
+.admin-section-toggle,
+.audioplan-hint,
+.av-initials,
+.back-btn,
+.cam-badge,
+.cam-note-input,
+.cam-row-label,
+.ccl-chip,
+.ccl-filter-btn,
+.ccl-group-label,
+.court-dot,
+.court-map-caption,
+.csb-sub,
+.dash-card-stamp,
+.gal-tabs button,
+.gallery-table th,
+.header-stamp .lbl,
+.link-chip,
+.login-badge,
+.login-btn,
+.login-hint,
+.login-input,
+.login-sub,
+.logout-btn,
+.mg-action-btn,
+.mg-lb-loading,
+.mg-lb-row,
+.mg-lb-title,
+.mg-quit-btn,
+.modal-confirm-btn,
+.modal-input,
+.nav-pct,
+.note-input,
+.od-action-btn,
+.od-add-todo-btn,
+.od-input,
+.od-item-meta,
+.od-label,
+.od-phase-dates,
+.od-section-label,
+.od-select,
+.od-shift-seg button,
+.od-textarea,
+.od-toast,
+.od-today,
+.od-todo-check-meta,
+.od-todo-input,
+.od-todo-label,
+.od-todo-urg,
+.od-todo-urgent-badge,
+.od-urgent-badge,
+.od-wc,
+.overdracht-btn,
+.person-count,
+.pill,
+.pos-note-input,
+.pos-subtitle,
+.prep-add-btn,
+.print-btn,
+.problem-section,
+.problems-btn,
+.quick-prob-resolve,
+.quick-prob-sub-btn,
+.reset-btn,
+.rg-badge,
+.simple-note,
+.stat-label,
+.status-sel,
+.sub-badge,
+.user-add-btn,
+.user-add-input,
+.user-bar input,
+.user-rename-cancel,
+.user-rename-input,
+.user-rename-save,
+.user-row-edit{
+  text-transform:none;
+  letter-spacing:normal;
+}
+
+/* Titels in de sierletter, niet schuin */
+h1,h2,.sub-title,.section-title,.dash-card-title{ font-family:var(--rg-serif); }
+h1 em,h2 em,.sub-title em,.section-title em{ font-style:normal; }
+
+/* ── Beginscherm ────────────────────────────────────────────────── */
+header.rg-head{
+  background:var(--rg-head); color:var(--rg-head-ink);
+  padding:calc(18px + env(safe-area-inset-top)) 18px 16px;
+  position:relative; overflow:visible;
+}
+header.rg-head::before, header.rg-head::after{ display:none; }
+.rg-head > *{ max-width:916px; margin-left:auto; margin-right:auto; }
+.rg-head-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.rg-mark{ font-family:var(--rg-serif); font-weight:900; font-size:26px; letter-spacing:-.01em; line-height:1; }
+.rg-avatar{
+  display:flex; align-items:center; gap:8px; background:none; border:0; padding:4px 0 4px 8px;
+  color:var(--rg-head-soft); font:inherit; font-size:13px; cursor:pointer; min-height:44px;
+  touch-action:manipulation; position:relative;
+}
+.rg-avatar-pic{ position:relative; width:34px; height:34px; border-radius:50%; overflow:hidden; background:#E9C9A8; flex:none; display:block; }
+.rg-avatar-pic .rg-avatar-ini{ position:absolute; inset:0; display:grid; place-items:center; font-weight:700; font-size:14px; color:#7a3a14; }
+.rg-avatar-pic img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border:0; border-radius:0; margin:0; }
+
+.rg-timeline{ margin-top:18px; }
+.rg-tl-bar{ position:relative; display:grid; gap:3px; }
+.rg-tl-seg{ height:8px; border-radius:4px; background:var(--rg-head-track); overflow:hidden; display:block; }
+.rg-tl-seg i{ display:block; height:100%; background:var(--rg-accent-on-dark); border-radius:4px; }
+.rg-tl-now{ position:absolute; top:-5px; width:2px; height:18px; margin-left:-1px; background:#fff; border-radius:1px; }
+.rg-tl-labels{ display:grid; gap:3px; margin-top:6px; font-size:11.5px; color:var(--rg-head-soft); white-space:nowrap; }
+.rg-tl-labels .is-current{ color:var(--rg-head-ink); font-weight:600; }
+.rg-head-line{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:14px; font-size:14px; color:#CFC3AD; }
+.rg-head-line b{ color:#fff; font-weight:600; }
+#home-head-line b{ color:var(--rg-accent-on-dark); font-size:19px; font-weight:700; }
+
+main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
+.rg-row{
+  display:flex; align-items:center; gap:12px; position:relative;
+  background:var(--rg-tile); border:1px solid var(--rg-line); border-radius:var(--rg-radius);
+  padding:12px 14px; min-height:56px; cursor:pointer; touch-action:manipulation; color:var(--rg-ink);
+}
+.rg-row-icon{ font-size:24px; line-height:1; flex:none; }
+.rg-row-text{ display:flex; flex-direction:column; min-width:0; flex:1; }
+.rg-row-text b{ font-size:16px; font-weight:600; }
+.rg-row-text small{ font-size:12.5px; color:var(--rg-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rg-row-text #od-home-todos{ margin-top:6px; }
+.rg-mini{ flex:0 0 64px; height:4px; background:var(--rg-line); border-radius:2px; overflow:hidden; display:block; }
+.rg-mini i{ display:block; height:100%; background:var(--rg-accent); border-radius:2px; transition:width .5s ease; }
+.rg-row-pct{ font-weight:700; font-size:15px; min-width:3ch; text-align:right; }
+.rg-row-soft{ font-weight:500; color:var(--rg-soft) !important; font-size:13px; }
+.rg-row-go{ color:var(--rg-soft); font-size:20px; line-height:1; }
+#page-home .rg-row .od-badge{ position:static; }
+
+.rg-tiles{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+@media(min-width:760px){ .rg-tiles{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.rg-tile{
+  display:flex; flex-direction:column; align-items:flex-start; text-align:left;
+  background:var(--rg-tile); border:1px solid var(--rg-line); border-radius:var(--rg-radius);
+  padding:14px; color:var(--rg-ink); font:inherit; cursor:pointer; touch-action:manipulation; min-width:0;
+}
+.rg-tile-icon{ font-size:24px; line-height:1; margin-bottom:10px; }
+.rg-tile-name{ font-size:15px; font-weight:600; }
+.rg-tile-pct{ font-size:26px; font-weight:700; margin-top:8px; letter-spacing:-.01em; }
+.rg-tile-count{ font-size:12.5px; color:var(--rg-soft); }
+.rg-bar{ align-self:stretch; height:4px; background:var(--rg-line); border-radius:2px; margin-top:10px; overflow:hidden; display:block; }
+.rg-bar i{ display:block; height:100%; width:0; background:var(--rg-accent); border-radius:2px; transition:width .5s ease; }
+.rg-tile.is-done .rg-bar i{ background:var(--rg-done); }
+.rg-tile:focus-visible, .rg-row:focus-visible, .rg-avatar:focus-visible{ outline:2px solid var(--rg-accent); outline-offset:2px; }
+
+.completion-msg{ background:var(--rg-done); box-shadow:none; border-radius:var(--rg-radius); margin-top:0; }
+.completion-msg h2{ font-style:normal; }
+
+/* ── Menu onder de avatar ───────────────────────────────────────── */
+.rg-head-top{ position:relative; }
+#home-avatar #sync-status{
+  position:absolute; right:-1px; bottom:5px; width:11px; height:11px; padding:0; margin:0;
+  border-radius:50%; border:2px solid var(--rg-head); background:#8A7C66;
+  font-size:0; color:transparent; overflow:hidden; box-shadow:none;
+}
+#home-avatar #sync-status::before, #home-avatar #sync-status::after{ display:none; }
+#home-avatar #sync-status.live{ background:#4CC26A; }
+#home-avatar #sync-status.saving{ background:#E8B44A; }
+#home-avatar #sync-status.error{ background:#E0533D; }
+.rg-avatar-req{ position:absolute; right:-2px; top:4px; width:10px; height:10px; border-radius:50%; background:#E0533D; border:2px solid var(--rg-head); }
+.rg-avatar-req[hidden]{ display:none; }
+.rg-menu{
+  position:absolute; right:0; top:calc(100% + 6px); z-index:50; min-width:210px;
+  background:var(--rg-tile); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:var(--rg-radius);
+  padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.25);
+}
+.rg-menu[hidden]{ display:none; }
+.rg-menu-item{
+  display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0 12px;
+  background:none; border:0; border-radius:8px; color:inherit; font:inherit; font-size:15px; text-align:left; cursor:pointer;
+}
+.rg-menu-item:hover, .rg-menu-item:focus-visible{ background:var(--rg-bg); outline:none; }
+.rg-menu-count{ margin-left:auto; background:#E0533D; color:#fff; border-radius:10px; font-size:11px; font-weight:700; padding:1px 7px; }
+.rg-menu-meta{ border-top:1px solid var(--rg-line); margin-top:4px; padding:8px 12px 4px; font-size:12px; color:var(--rg-soft); line-height:1.5; }
+.rg-menu .rg-menu-item.dark-toggle{ justify-content:flex-start; width:100%; height:auto; min-height:44px; padding:0 12px; border:0; border-radius:8px; background:none; color:inherit; font-size:15px; }
+.rg-menu .rg-menu-item.dark-toggle:hover{ background:var(--rg-bg); }
+
+/* ── Kop op alle andere pagina's ────────────────────────────────── */
+.sub-header{ background:var(--rg-head); padding-top:env(safe-area-inset-top); }
+.sub-header::before, .sub-header::after{ display:none; }
+.sub-header-inner{ padding:14px 18px 8px; gap:12px; max-width:980px; }
+.sub-header .back-btn{
+  flex:none; width:40px; height:40px; padding:0; border-radius:50%; justify-content:center;
+  background:var(--rg-head-track); border:0; color:var(--rg-head-ink);
+  font-size:0; letter-spacing:0;
+}
+.sub-header .back-btn::before{ content:"←"; font-size:18px; line-height:1; }
+.sub-header .back-btn:hover{ background:#4A3D2D; }
+.sub-header .rg-badge{
+  display:block; background:none; color:var(--rg-head-soft); padding:0; margin:0 0 2px !important;
+  font-size:12px; font-weight:500; border-radius:0;
+}
+.sub-header .rg-badge::before{ display:none; }
+.sub-header .sub-title{ color:var(--rg-head-ink); font-weight:700; font-size:21px !important; line-height:1.2; }
+.sub-header .sub-title em{ color:inherit; font-style:normal; }
+.progress-wrap{ background:var(--rg-head); border-bottom:0; padding:6px 0 14px; }
+.progress-inner{ padding:0 18px; gap:12px; }
+.progress-track{ height:6px; background:var(--rg-head-track); }
+.progress-fill{ background:var(--rg-accent-on-dark); transition:width .5s ease; }
+.progress-fill.bar-full{ background:#4CC26A; }
+.progress-label{ color:#CFC3AD; font-size:13px; font-weight:600; min-width:48px; }
+
+/* ── Gallery-tabbladen ──────────────────────────────────────────── */
+[data-gal-panel][hidden]{ display:none !important; }
+.gal-tabs{ display:flex; gap:6px; padding:0; margin:0 0 14px; background:none; border:0; border-radius:0; flex-wrap:wrap; }
+.gal-tabs button{
+  font:inherit; font-size:14px; font-weight:500; min-height:40px; padding:0 16px; border-radius:20px;
+  background:var(--rg-tile); border:1px solid var(--rg-line); color:var(--rg-ink);
+}
+.gal-tabs button.on{ background:var(--rg-ink); border-color:var(--rg-ink); color:var(--rg-bg); }
+
+/* ── Lijsten en vinkjes ─────────────────────────────────────────── */
+.simple-list{ gap:8px; }
+:root .simple-row, :root .check-item{
+  background:var(--rg-tile); border:1px solid var(--rg-line); border-radius:var(--rg-radius);
+  min-height:52px; padding:10px 14px; box-shadow:none; transform:none;
+}
+:root .simple-row:hover, :root .check-item:hover{ background:var(--rg-tile); border-color:var(--rg-soft); transform:none; box-shadow:none; }
+.simple-label, .item-label{ font-size:15px; font-weight:500; color:var(--rg-ink); }
+:root .simple-row.row-done .simple-label, :root .check-item.done .item-label,
+:root .row-done .cam-row-label, :root .row-done .pos-row-label{ color:var(--rg-soft); text-decoration:line-through; }
+:root .check-item.done{ background:var(--rg-tile); border-color:var(--rg-line); }
+:root .simple-check, :root .checkbox, :root .cam-check-box, :root .pos-check-box{
+  border:2px solid #D6C7AE; border-radius:7px; background:var(--rg-tile);
+}
+:root .simple-check{ width:24px; height:24px; }
+:root .simple-check.on, :root .check-item.done .checkbox, :root .cam-check-box.on, :root .pos-check-box.on{
+  background:var(--rg-done); border-color:var(--rg-done);
+}
+:root .simple-check.on.has-note, :root .cam-check-box.on.has-note, :root .pos-check-box.on.has-note{ background:#D9822B; border-color:#D9822B; }
+[data-theme="dark"] .simple-check, [data-theme="dark"] .checkbox, [data-theme="dark"] .cam-check-box, [data-theme="dark"] .pos-check-box{ border-color:#5A4A38; }
+.row-meta{ background:none; border:0; padding:0; font-size:12px; color:var(--rg-soft); }
+:root .simple-note, :root .cam-note-input, :root .pos-note-input, :root .note-input{
+  background:var(--rg-bg); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:8px;
+}
+
+/* ── Sectiekoppen, menu-rijen, kaarten ──────────────────────────── */
+.section-header{ border-bottom:0; padding-bottom:4px; margin-bottom:10px; }
+.section-icon{ background:none; width:auto; height:auto; font-size:20px; box-shadow:none; }
+.section-title{ color:var(--rg-ink); font-size:19px; }
+.section-count{ background:none; border:0; color:var(--rg-soft); font-size:13px; font-weight:600; }
+:root .nav-item{
+  background:var(--rg-tile); border:1px solid var(--rg-line); border-radius:var(--rg-radius);
+  min-height:56px; box-shadow:none; transform:none;
+}
+:root .nav-item:hover{ background:var(--rg-tile); border-color:var(--rg-soft); transform:none; box-shadow:none; }
+.nav-pct{ background:none; border:0; opacity:1; font-size:13px; color:var(--rg-soft); }
+:root .nav-pct.done{ background:none; color:var(--rg-done); }
+:root .nav-item:has(.nav-pct.done){ background:var(--rg-tile); border-color:var(--rg-line); }
+.nav-arrow{ color:var(--rg-soft); }
+:root .dash-card{
+  background:var(--rg-tile) !important; border:1px solid var(--rg-line) !important; border-radius:var(--rg-radius);
+  box-shadow:none;
+}
+.dash-card-fill{ background:var(--rg-accent); }
+
+/* ── Vensters en knoppen ────────────────────────────────────────── */
+.modal-card{ border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+.modal-title{ color:var(--rg-ink); }
+:root .modal-confirm-btn, :root .login-btn, :root .overdracht-btn, :root .admin-mgmt-save-btn{
+  background:var(--rg-ink); color:var(--rg-bg); border-radius:10px; letter-spacing:normal; text-transform:none; font-weight:600;
+}
+:root .modal-input, :root .od-input, :root .od-textarea, :root .od-select, :root .user-add-input, :root .user-rename-input, :root .od-todo-input{
+  background:var(--rg-bg); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:10px;
+}
+.admin-nav-btn, .admin-mgmt-btn, .admin-action-btn{ border-radius:var(--rg-radius) !important; border-width:1px !important; }
+
+/* ── Leesbaarheid: lichtgrijze tekst wordt de zachte tekstkleur ─── */
+.ccl-group-label, .item-note, .dash-card-count, .od-wc, .od-empty, .login-sub, .login-hint, #login-sync-status, .row-meta{ color:var(--rg-soft) !important; }
+.cam-badge, .pos-badge, .login-badge{ color:#221A12 !important; }
+.cam-name, .pos-title, .user-add-btn{ color:#F4EFE6 !important; }
+.dash-card-title{ color:var(--rg-ink); }
+.progress-wrap{ box-shadow:0 -1px 0 var(--rg-head); }
+
+/* ── Inloggen ───────────────────────────────────────────────────── */
+:root .login-bg{
+  background:#221A12; background-image:none; align-items:stretch; justify-content:center;
+  min-height:100vh; min-height:100dvh;
+}
+:root .login-card{
+  background:none; box-shadow:none; border-radius:0; color:#F4EFE6; text-align:left;
+  max-width:420px; width:100%; display:flex; flex-direction:column;
+  padding:calc(72px + env(safe-area-inset-top)) 26px calc(28px + env(safe-area-inset-bottom));
+}
+.rg-login-mark{ font-family:var(--rg-serif); font-weight:900; font-size:64px; letter-spacing:-.02em; line-height:1; color:#F4EFE6; margin:0; }
+.rg-login-sub{ color:#9C8E76; font-size:15px; margin:10px 0 0; }
+#login-timeline{ margin-top:28px; }
+.login-form{ margin-top:auto; margin-bottom:16px; padding-top:48px; }
+:root .login-input{
+  background:#2E251B; border:1px solid #43372A; color:#F4EFE6; border-radius:12px;
+  font-size:16px; padding:14px 16px; text-align:left; letter-spacing:normal;
+}
+:root .login-input::placeholder{ color:#8A7C66; }
+:root .login-input:focus{ border-color:#E8835A; outline:none; }
+:root .login-input option{ color:#221A12; }
+#page-login .login-form button[type="button"][onclick*="login-pw"]{ color:#B7A98F; }
+:root .login-btn{
+  background:#E8835A; color:#221A12; border-radius:12px; font-size:16px; font-weight:700;
+  padding:15px; letter-spacing:normal; text-transform:none; box-shadow:none; transform:none;
+}
+:root .login-btn:hover{ background:#F0956F; transform:none; box-shadow:none; }
+:root .access-req-link{ color:#B7A98F; text-transform:none; letter-spacing:normal; font-size:13px; }
+:root .login-hint{ color:#7A6D58 !important; text-align:center; font-size:12px; text-transform:none; letter-spacing:normal; }
+:root #login-sync-status{ color:#7A6D58 !important; text-align:center; letter-spacing:normal; }

@@ -20,6 +20,8 @@
     const [cls, txt] = map[s] || ["offline", "—"];
     el.className = cls;
     el.textContent = txt;
+    const menuSync = document.getElementById('home-menu-sync');
+    if(menuSync){ menuSync.textContent = txt; menuSync.onclick = s === 'error' ? () => window._retrySync && window._retrySync() : null; }
     el.style.cursor = s === 'error' ? 'pointer' : '';
     el.onclick = s === 'error' ? () => window._retrySync && window._retrySync() : null;
   }
@@ -1105,6 +1107,7 @@ async function doLogin(){
     if(navigator.vibrate) navigator.vibrate([30, 50, 30]);
     acquireWakeLock();
     goTo('page-home');
+    renderHomeUser();
     _updateAdminBtn();
     setTimeout(initPresence, 800);
     // Al toestemming gegeven: abonnement bijwerken. Anders verschijnt de knop op de homepagina.
@@ -1145,6 +1148,7 @@ function logout(){
 
 window.buildAllLists = function buildAllLists(){
   buildGallery();
+  labelGalleryFloors();
   buildSimpleList("list-gal-CCSR","gal_CCSR",CCSR_ITEMS);
   buildSimpleList("list-gal-CIR","gal_CIR",CIR_ITEMS);
   buildSimpleList("list-gal-MCR","gal_MCR",MCR_ITEMS);
@@ -1238,6 +1242,19 @@ navigator.serviceWorker?.addEventListener('message', e => {
   if(e.data?.type === 'open-overdracht') { buildOverdracht(); goTo('page-overdracht'); }
 });
 
+// Naam en avatar in de kop van het beginscherm
+function renderHomeUser(){
+  const saved = getCurrentUser();
+  const userLbl = document.getElementById('logged-in-user');
+  if(userLbl && saved) userLbl.textContent = saved;
+  const avEl = document.getElementById('user-bar-avatar');
+  if(avEl && saved){
+    const av = getUserAvatar(saved);
+    const ini = esc(saved.trim().charAt(0).toUpperCase());
+    avEl.innerHTML = `<span class="rg-avatar-ini">${ini}</span>` + (av ? `<img src="${esc(av)}" class="userbar-avatar" alt="" onerror="this.remove()">` : '');
+  }
+}
+
 function initApp(){
   // Restore admin session across page reloads
   try{ if(sessionStorage.getItem('rg_admin')==='1' && ADMIN_USERS.includes(getCurrentUser())) window._adminMode = true; }catch(e){}
@@ -1246,18 +1263,11 @@ function initApp(){
   // Apply saved theme immediately before anything renders
   const savedTheme = localStorage.getItem('rg_theme');
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
-  const darkBtn = document.querySelector('.dark-toggle');
-  if(darkBtn) darkBtn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+  _syncDarkLabel();
+  setupHomeMenu();
+  buildTimeline(document.getElementById('login-timeline'), rgPhaseState(new Date()));
 
-  // User label
-  const saved = getCurrentUser();
-  const userLbl = document.getElementById('logged-in-user');
-  if(userLbl && saved) userLbl.textContent = '👤 ' + saved;
-  const avEl = document.getElementById('user-bar-avatar');
-  if(avEl && saved){
-    const av = getUserAvatar(saved);
-    avEl.innerHTML = av ? `<img src="${av}" class="userbar-avatar" alt="${saved}" title="${saved}" onerror="this.style.display='none'">` : '';
-  }
+  renderHomeUser();
   _updateAdminBtn();
   updateLastUpdateLabel();
   updatePushPrompt();
@@ -1330,7 +1340,7 @@ const GAL_PHOTOS = {
   "INTERCOM": ["images/galleries/foto/intercom.jpg"],
   "FFT": ["images/galleries/foto/fft-1.jpg", "images/galleries/foto/fft-2.jpg"],
   "RF-CAMS": ["images/galleries/foto/rf-cams.jpg"],
-  "SL-PRODUCTION": ["images/galleries/foto/sl-production.jpg"],
+  "SL-PRODUCTION": ["images/galleries/foto/sl-production.jpg", "images/galleries/foto/sl-production-2.jpg", "images/galleries/foto/sl-production-3.jpg", "images/galleries/foto/sl-production-4.jpg", "images/galleries/foto/sl-production-5.jpg", "images/galleries/foto/sl-production-6.jpg"],
   "SL-AUDIO": ["images/galleries/foto/sl-audio.jpg"],
   "SM-PRODUCTION": ["images/galleries/foto/sm-production.jpg"],
   "SM-AUDIO": ["images/galleries/foto/sm-audio.jpg"],
@@ -1340,26 +1350,33 @@ const GAL_PHOTOS = {
   "QC-AUDIO": ["images/galleries/foto/qc-audio.jpg"],
   "QC-PRODUCTION": ["images/galleries/foto/qc-production.jpg"],
 };
+// Gallery-pagina's: tabbladen Checklist / Plattegrond / Foto 2026 (alleen tabbladen met inhoud)
 function addGalleryPhotos(){
-  Object.entries(GAL_PHOTOS).forEach(([key, srcs]) => {
-    const page = document.getElementById('page-gal-' + key);
-    if(!page || page.querySelector('.gal-photo')) return;
-    const figs = srcs.map((src, i) => `<figure class="gal-photo">
-      <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
-      ${srcs.length > 1 ? `<figcaption>${i + 1} / ${srcs.length}</figcaption>` : ''}
-    </figure>`).join('');
+  document.querySelectorAll('.page[id^="page-gal-"]').forEach(page => {
+    if(page._galTabs) return;
+    page._galTabs = true;
+    const key = page.id.slice('page-gal-'.length);
+    const main = page.querySelector('main');
+    const list = main && main.querySelector('.section');
+    if(!list) return;
     const map = page.querySelector('.court-map-wrap');
-    if(!map){
-      // Geen plattegrond: alleen de foto's bovenaan
-      page.querySelector('main')?.insertAdjacentHTML('afterbegin', `<div class="gal-photos">${figs}</div>`);
-      return;
+    const srcs = GAL_PHOTOS[key] || [];
+    let photos = null;
+    if(srcs.length){
+      const figs = srcs.map((src, i) => `<figure class="gal-photo">
+        <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
+        ${srcs.length > 1 ? `<figcaption>${i + 1} / ${srcs.length}</figcaption>` : ''}
+      </figure>`).join('');
+      list.insertAdjacentHTML('afterend', `<div class="gal-photos">${figs}</div>`);
+      photos = list.nextElementSibling;
     }
-    // Plattegrond en foto als tabbladen
-    map.insertAdjacentHTML('beforebegin', `<div class="gal-tabs" role="tablist">
-      <button type="button" role="tab" class="on" aria-selected="true" onclick="galTab(this,'plan')">Plattegrond</button>
-      <button type="button" role="tab" aria-selected="false" onclick="galTab(this,'foto')">Foto 2026</button>
-    </div>`);
-    map.insertAdjacentHTML('afterend', `<div class="gal-photos" hidden>${figs}</div>`);
+    const tabs = [['list', 'Checklist', list]];
+    if(map) tabs.push(['plan', 'Plattegrond', map]);
+    if(photos) tabs.push(['foto', 'Foto 2026', photos]);
+    if(tabs.length < 2) return;
+    tabs.forEach(([id, , el]) => { el.dataset.galPanel = id; el.hidden = id !== 'list'; });
+    main.insertAdjacentHTML('afterbegin', `<div class="gal-tabs" role="tablist">${tabs.map(([id, label], n) =>
+      `<button type="button" role="tab" class="${n ? '' : 'on'}" aria-selected="${n ? 'false' : 'true'}" onclick="galTab(this,'${id}')">${label}</button>`).join('')}</div>`);
   });
 }
 function galTab(btn, which){
@@ -1367,10 +1384,24 @@ function galTab(btn, which){
   page.querySelectorAll('.gal-tabs button').forEach(b => {
     const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  page.querySelector('.court-map-wrap').hidden = which !== 'plan';
-  page.querySelector('.gal-photos').hidden = which !== 'foto';
+  page.querySelectorAll('[data-gal-panel]').forEach(el => { el.hidden = el.dataset.galPanel !== which; });
 }
 document.addEventListener('DOMContentLoaded', addGalleryPhotos);
+
+// Ruimtes per verdieping (gallery-overzicht en de kop van elke gallery-pagina)
+const GAL_FLOOR_LIST = [
+  { name: 'Begane grond',  keys: ['CCSR','CIR','MCR','INTERCOM','FFT','RF-CAMS'] },
+  { name: '1e verdieping', keys: ['SL-PRODUCTION','SL-AUDIO','SM-PRODUCTION','SM-AUDIO','EIC-AIC','EMG-OFFICE','EVS-SL','EVS-PC','QC-AUDIO','QC-PRODUCTION','GFX','WHISPER'] },
+  { name: 'Buiten',        keys: ['NOVA-105'] },
+];
+
+// Zet de verdieping in de kop van elke gallery-pagina
+function labelGalleryFloors(){
+  GAL_FLOOR_LIST.forEach(f => f.keys.forEach(k => {
+    const b = document.querySelector('#page-gal-' + k + ' .sub-header .rg-badge');
+    if(b) b.textContent = 'Gallery · ' + f.name;
+  }));
+}
 
 function buildGallery(){
   const d = load();
@@ -1382,11 +1413,7 @@ function buildGallery(){
   const labels = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF CAMS', 'NOVA 105', 'SL PRODUCTION', 'SL AUDIO', 'SM PRODUCTION', 'SM AUDIO', "EIC/AIC GALLERY'S", 'GRAVITY MEDIA OFFICE', 'EVS SL', 'EVS PC', 'QC AUDIO', 'QC PRODUCTION', 'GFX', 'WHISPER OFFICE'];
   const notes = ['Camera Control Shading Room', '', 'Master Control Room', 'Comms', 'Fédération Française de Tennis', 'RF', 'Gravity Media NOVA 105', 'Suzanne Lenglen Production', 'Suzanne Lenglen Audio', 'Simonne Mathieu Production', 'Simonne Mathieu Audio', 'Engineer In Charge / Audio In Charge', 'Kantoor', "Slomo's Suzanne Lenglen", "Slomo's Philippe Chatrier", 'Quality Control Audio', 'Quality Control Production', 'Graphics', 'Whisper'];
   // Ruimtes per verdieping
-  const GAL_FLOORS = [
-    { name: 'Begane grond',  keys: ['CCSR','CIR','MCR','INTERCOM','FFT','RF-CAMS'] },
-    { name: '1e verdieping', keys: ['SL-PRODUCTION','SL-AUDIO','SM-PRODUCTION','SM-AUDIO','EIC-AIC','EMG-OFFICE','EVS-SL','EVS-PC','QC-AUDIO','QC-PRODUCTION','GFX','WHISPER'] },
-    { name: 'Buiten',        keys: ['NOVA-105'] },
-  ];
+  const GAL_FLOORS = GAL_FLOOR_LIST.map(f => ({ name: f.name, keys: f.keys.slice() }));
   const placed = new Set(GAL_FLOORS.flatMap(f => f.keys));
   const rest = keys.filter(k => !placed.has(k));
   if(rest.length) GAL_FLOORS.push({ name: 'Overig', keys: rest });
@@ -2376,10 +2403,10 @@ function _confirmDialog(title, text, okLabel, onOk){
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)';
   overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:24px;width:calc(100% - 48px);max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
     <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px">${esc(title)}</div>
-    <div style="font-size:11px;color:#888;margin-bottom:20px;letter-spacing:.03em;word-break:break-word">${esc(text)}</div>
+    <div style="font-size:11px;color:var(--rg-soft);margin-bottom:20px;letter-spacing:.03em;word-break:break-word">${esc(text)}</div>
     <div style="display:flex;gap:8px">
-      <button data-act="cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
-      <button data-act="ok" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">${esc(okLabel)}</button>
+      <button data-act="cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
+      <button data-act="ok" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">${esc(okLabel)}</button>
     </div></div>`;
   overlay.querySelector('[data-act=cancel]').onclick = () => overlay.remove();
   overlay.querySelector('[data-act=ok]').onclick = () => { overlay.remove(); onOk(); };
@@ -2519,7 +2546,8 @@ function _doRefresh(){
   const totals={}, dones={};
   SECTIONS.forEach(s=>{ totals[s.key]=s.total(); dones[s.key]=s.done(); });
 
-  bar("courts-bar", pct(dones.courts,totals.courts)); txt("courts-lbl",dones.courts+"/"+totals.courts); txt("courts-count",dones.courts+"/"+totals.courts); txt("tab-camera-count",dones.courts+"/"+totals.courts); txt("sel-camera-count",dones.courts+"/"+totals.courts+" voltooid"); bar("sel-camera-bar", pct(dones.courts,totals.courts));
+  const _ct = document.getElementById("page-courts")?.dataset.tab==="audio" ? "audio" : "courts";
+  bar("courts-bar", pct(dones[_ct],totals[_ct])); txt("courts-lbl",dones[_ct]+"/"+totals[_ct]); txt("courts-count",dones.courts+"/"+totals.courts); txt("tab-camera-count",dones.courts+"/"+totals.courts); txt("sel-camera-count",dones.courts+"/"+totals.courts+" voltooid"); bar("sel-camera-bar", pct(dones.courts,totals.courts));
 
   bar("comm-bar",   pct(dones.comm,totals.comm));     txt("comm-lbl",dones.comm+"/"+totals.comm);       txt("comm-count",dones.comm+"/"+totals.comm);
 
@@ -2580,27 +2608,7 @@ function _doRefresh(){
   const gT = TOP_KEYS.reduce((a,k)=>a+(totals[k]||0),0);
   const gD = TOP_KEYS.reduce((a,k)=>a+(dones[k]||0),0);
   const gP = pct(gD,gT);
-  if(!window._dataReady && gT===0){
-    bar("home-bar",0); bar("home-score-fill",0); txt("home-lbl",""); txt("home-done",""); txt("home-left",""); txt("home-pct","");
-  } else {
-    bar("home-bar",gP); bar("home-score-fill",gP); txt("home-lbl",gD+" / "+gT);
-    txt("home-done",gD); txt("home-left",gT-gD); txt("home-pct",gP+"%");
-  }
-
-  // Feature 2: countdown label als >90%
-  const leftLabel = document.getElementById('home-left-label');
-  const leftNum   = document.getElementById('home-left');
-  if(leftLabel && gT > 0){
-    if(gP >= 100){
-      leftLabel.textContent = 'items over'; if(leftNum) leftNum.style.color = 'var(--green)';
-    } else if(gP >= 90){
-      leftLabel.textContent = 'items over 🔥'; if(leftNum) leftNum.style.color = 'var(--clay-dark)';
-    } else if(gP >= 75){
-      leftLabel.textContent = 'bijna klaar'; if(leftNum) leftNum.style.color = 'var(--clay)';
-    } else {
-      leftLabel.textContent = 'Resterend'; if(leftNum) leftNum.style.color = '';
-    }
-  }
+  if(!window._dataReady && gT===0) renderHomeHead(0,0); else renderHomeHead(gD,gT);
 
   const hMsg=document.getElementById("home-done-msg"); if(hMsg) gD===gT&&gT>0?hMsg.classList.add("visible"):hMsg.classList.remove("visible");
   let _seenCel = false;
@@ -2621,59 +2629,75 @@ function _doRefresh(){
 }
 
 const DASH_CARDS = [
-  { label:"Courts",      icon:"🎾", page:"page-courts-select", key:"courts", keys:["courts","audio"] },
-  { label:"Commentaar",  icon:"🎙️", page:"page-commentaar", key:"comm" },
-  { label:"Gallery's",  icon:"🖼️", page:"page-galleries",  key:"gal" },
+  { label:"Courts Video", icon:"📹", key:"courts", go:()=>{ switchCourtTab('camera'); goTo('page-courts'); } },
+  { label:"Courts Audio", icon:"🎧", key:"audio",  go:()=>{ switchCourtTab('audio');  goTo('page-courts'); } },
+  { label:"Commentaar",   icon:"🎙️", key:"comm",   go:()=>goTo('page-commentaar') },
+  { label:"Gallery's",    icon:"🖼️", key:"gal",    go:()=>goTo('page-galleries') },
 ];
 
 function buildDash(totals, dones){
   const grid=document.getElementById("dash-grid");
+  if(!grid) return;
   // Bouw structuur eenmalig; daarna alleen waarden updaten
   if(!grid._built){
     grid.innerHTML="";
     DASH_CARDS.forEach(card=>{
-      const div=document.createElement("div");
-      div.className="dash-card";
-      div.style.borderLeftWidth="4px";
-      div.onclick=()=>goTo(card.page);
+      const div=document.createElement("button");
+      div.type="button";
+      div.className="rg-tile";
+      div.onclick=card.go;
       div.innerHTML=`
-        <div class="dash-card-stamp" id="dc-stamp-${card.key}" style="display:none">✓ KLAAR</div>
-        <div class="dash-card-icon">${card.icon}</div>
-        <div class="dash-card-title">${card.label}</div>
-        <div class="dash-card-track"><div class="dash-card-fill" id="dc-bar-${card.key}"></div></div>
-        <div class="dash-card-footer">
-          <span class="dash-card-count" id="dc-count-${card.key}"></span>
-          <span class="dash-card-status" id="dc-status-${card.key}"></span>
-          <span class="dash-card-pct" id="dc-pct-${card.key}"></span>
-        </div>`;
+        <span class="rg-tile-icon">${card.icon}</span>
+        <b class="rg-tile-name">${card.label}</b>
+        <span class="rg-tile-pct" id="dc-pct-${card.key}">0%</span>
+        <span class="rg-tile-count" id="dc-count-${card.key}"></span>
+        <span class="rg-bar"><i id="dc-bar-${card.key}"></i></span>`;
       grid.appendChild(div);
       div._card = card;
     });
     grid._built = true;
   }
-  // Update alleen de dynamische waarden
   Array.from(grid.children).forEach(div=>{
     const card = div._card;
-    const keys = card.keys || [card.key];
-    const t=keys.reduce((a,k)=>a+(totals[k]||0),0), d=keys.reduce((a,k)=>a+(dones[k]||0),0), p=pct(d,t);
-    const color = p===100?"#2D5A1B":p>=50?"#C1440E":"#8B2E07";
-    div.style.borderLeftColor = color;
-    div.style.background = p===100?"rgba(45,90,27,.05)":p>0&&p<50?"rgba(139,46,7,.06)":"var(--surface)";
+    const t=totals[card.key]||0, d=dones[card.key]||0, p=pct(d,t);
     bar("dc-bar-"+card.key, p);
-    const barEl = document.getElementById("dc-bar-"+card.key);
-    if(barEl) barEl.style.background = p===100?"var(--green)":p>=50?"var(--clay)":"var(--clay-dark)";
-    txt("dc-count-"+card.key, d+" / "+t);
-    const pctEl = document.getElementById("dc-pct-"+card.key);
-    if(pctEl){ pctEl.textContent=p+"%"; pctEl.style.color=color; }
-    const statusEl = document.getElementById("dc-status-"+card.key);
-    if(statusEl){
-      statusEl.textContent = p===100?'✓ Klaar':p>0?'Bezig':'Niet gestart';
-      statusEl.style.color = color;
-      statusEl.style.background = p===100?"rgba(45,90,27,.12)":p>0?"rgba(193,68,14,.1)":"rgba(0,0,0,.05)";
-    }
-    const stampEl = document.getElementById("dc-stamp-"+card.key);
-    if(stampEl) stampEl.style.display = p===100 ? 'block' : 'none';
+    txt("dc-count-"+card.key, d+" van "+t);
+    txt("dc-pct-"+card.key, p+"%");
+    div.classList.toggle('is-done', t>0 && d===t);
   });
+}
+
+// Tijdlijn rig / quali / toernooi in een element (beginscherm en inlogscherm)
+function buildTimeline(el, state){
+  if(!el) return;
+  const DAY=86400000;
+  const days = RG_PHASES.map(p => Math.round((new Date(p.end+'T00:00:00') - new Date(p.start+'T00:00:00'))/DAY) + 1);
+  const cols = days.map(n=>n+'fr').join(' ');
+  const segs = RG_PHASES.map((p,i)=>`<span class="rg-tl-seg"><i style="width:${(state.segments[i]*100).toFixed(2)}%"></i></span>`).join('');
+  const labels = RG_PHASES.map((p,i)=>{
+    const cur = state.status==='during' && state.phaseIndex===i;
+    return `<span class="${cur?'is-current':''}">${cur ? `${p.short} · dag ${state.dayInPhase} van ${state.phaseDays}` : p.short}</span>`;
+  }).join('');
+  const marker = state.marker!==null ? `<span class="rg-tl-now" style="left:${(state.marker*100).toFixed(2)}%"></span>` : '';
+  el.innerHTML = `<div class="rg-tl-bar" style="grid-template-columns:${cols}">${segs}${marker}</div><div class="rg-tl-labels" style="grid-template-columns:${cols}">${labels}</div>`;
+}
+
+// Kop van het beginscherm: tijdlijn, wat er moet gebeuren, totaal
+function renderHomeHead(done, total){
+  const st = rgPhaseState(new Date());
+  const key = st.status+'|'+st.phaseIndex+'|'+st.dayInPhase;
+  const tl = document.getElementById('home-timeline');
+  if(tl && tl._key!==key){ buildTimeline(tl, st); tl._key=key; }
+  const line = document.getElementById('home-head-line');
+  if(line){
+    let h;
+    if(st.status==='before') h = st.daysUntilRig===1 ? 'Rig begint <b>morgen</b>' : `Rig begint over <b>${st.daysUntilRig}</b> dagen`;
+    else if(st.status==='during') h = `Nog <b>${total-done}</b> te doen`;
+    else h = 'Toernooi afgelopen';
+    if(line.innerHTML!==h) line.innerHTML = h;
+  }
+  const tot = document.getElementById('home-total');
+  if(tot){ const h = total ? `<b>${done}</b> / ${total}` : ''; if(tot.innerHTML!==h) tot.innerHTML = h; }
 }
 
 function exportToExcel(){
@@ -2856,8 +2880,29 @@ function toggleDark(){
   const isDark = html.getAttribute("data-theme")==="dark";
   html.setAttribute("data-theme", isDark ? "light" : "dark");
   localStorage.setItem("rg_theme", isDark ? "light" : "dark");
+  _syncDarkLabel();
+}
+function _syncDarkLabel(){
   const btn = document.querySelector(".dark-toggle");
-  if(btn) btn.textContent = isDark ? "🌙" : "☀️";
+  if(btn) btn.textContent = document.documentElement.getAttribute("data-theme")==="dark" ? "☀️ Lichte modus" : "🌙 Donkere modus";
+}
+
+// Menu onder de avatar op het beginscherm
+function toggleHomeMenu(open){
+  const menu = document.getElementById('home-menu'), btn = document.getElementById('home-avatar');
+  if(!menu || !btn) return;
+  const show = open === undefined ? menu.hidden : !!open;
+  menu.hidden = !show;
+  btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+}
+function setupHomeMenu(){
+  const menu = document.getElementById('home-menu'), btn = document.getElementById('home-avatar');
+  if(!menu || !btn || btn._menuReady) return;
+  btn._menuReady = true;
+  btn.addEventListener('click', e => { e.stopPropagation(); toggleHomeMenu(); });
+  menu.addEventListener('click', e => { if(e.target.closest('.rg-menu-item')) toggleHomeMenu(false); });
+  document.addEventListener('click', e => { if(!menu.hidden && !menu.contains(e.target)) toggleHomeMenu(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !menu.hidden){ toggleHomeMenu(false); btn.focus(); } });
 }
 
 function saveFirebaseConfig(){
@@ -2959,7 +3004,9 @@ function updateAccessRequestBadge(){
   if(!dot) return;
   const count = (load()._accessRequests||[]).filter(r=>r.status==='pending').length;
   dot.textContent = count || '';
-  dot.style.display = count > 0 ? 'block' : 'none';
+  dot.style.display = count > 0 ? '' : 'none';
+  const av = document.getElementById('home-avatar-req');
+  if(av) av.hidden = !(count > 0 && ADMIN_USERS.includes(getCurrentUser()));
 }
 
 function openAdminModal(){
@@ -3224,7 +3271,7 @@ function buildActivity(){
   filtered.sort((a,b) => b.ts - a.ts);
 
   if(!filtered.length){
-    wrap.innerHTML = `<div style="text-align:center;padding:40px 20px;color:#aaa;font-size:12px;letter-spacing:.06em">${onlyToday?'Nog niets afgevinkt vandaag':'Geen activiteit gevonden'}</div>`;
+    wrap.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--rg-soft);font-size:12px;letter-spacing:.06em">${onlyToday?'Nog niets afgevinkt vandaag':'Geen activiteit gevonden'}</div>`;
     return;
   }
 
@@ -3252,9 +3299,9 @@ function buildActivity(){
       const col = colorMap[e.user];
       const time = new Date(e.ts).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
       return `<div style="display:grid;grid-template-columns:42px 80px 1fr;gap:8px;align-items:start;padding:8px 12px;border-bottom:1px solid var(--border);">
-        <span style="font-size:11px;color:#aaa;font-variant-numeric:tabular-nums;padding-top:1px">${time}</span>
+        <span style="font-size:11px;color:var(--rg-soft);font-variant-numeric:tabular-nums;padding-top:1px">${time}</span>
         <span style="font-size:10px;font-weight:600;color:${col};background:${col}18;border-radius:4px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(e.user)}</span>
-        <span style="font-size:11px;"><span style="color:var(--ink);font-weight:500">${esc(e.label)}</span><br><span style="font-size:9px;color:#aaa;letter-spacing:.04em">${esc(e.section)}</span></span>
+        <span style="font-size:11px;"><span style="color:var(--ink);font-weight:500">${esc(e.label)}</span><br><span style="font-size:9px;color:var(--rg-soft);letter-spacing:.04em">${esc(e.section)}</span></span>
       </div>`;
     }).join('');
     return `<div style="margin-bottom:16px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;">
@@ -3265,7 +3312,7 @@ function buildActivity(){
 
   if(hiddenCount > 0){
     wrap.innerHTML += `<div style="text-align:center;padding:16px 0 8px;">
-      <button onclick="document.getElementById('activity-filter').dataset.showAll='1';buildActivity();" style="background:none;border:1.5px solid var(--border);color:var(--clay);font-family:'DM Mono',monospace;font-size:11px;padding:8px 18px;border-radius:8px;cursor:pointer;touch-action:manipulation;letter-spacing:.06em;">
+      <button onclick="document.getElementById('activity-filter').dataset.showAll='1';buildActivity();" style="background:none;border:1.5px solid var(--border);color:var(--clay);font-family:inherit;font-size:11px;padding:8px 18px;border-radius:8px;cursor:pointer;touch-action:manipulation;letter-spacing:.06em;">
         Toon alle ${filtered.length} activiteiten →
       </button>
     </div>`;
@@ -3368,7 +3415,7 @@ function buildPersons(){
   });
 
   if(Object.keys(persons).length===0){
-    wrap.innerHTML='<p style="color:#aaa;font-size:12px;padding:20px 0;text-align:center;">Nog geen afgevinkte items gevonden.</p>';
+    wrap.innerHTML='<p style="color:var(--rg-soft);font-size:12px;padding:20px 0;text-align:center;">Nog geen afgevinkte items gevonden.</p>';
     return;
   }
 
@@ -3383,10 +3430,10 @@ function buildPersons(){
     const assignUI = (isUnknown && _isAdmin()) ? `
       <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <span style="font-size:10px;color:var(--clay);font-weight:600;">Toewijzen aan:</span>
-        <select id="reassign-select" style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);flex:1;">
+        <select id="reassign-select" style="font-family:inherit;font-size:11px;padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);flex:1;">
           ${allUsers.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('')}
         </select>
-        <button onclick="(function(){const u=document.getElementById('reassign-select')?.value;if(!u)return;const n=_reassignAllUnknown(u);buildPersons();showToast('✓ '+n+' items toegewezen aan '+u);})()" style="background:var(--green);color:#fff;border:none;font-family:'DM Mono',monospace;font-size:11px;padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap;touch-action:manipulation;">Wijs toe</button>
+        <button onclick="(function(){const u=document.getElementById('reassign-select')?.value;if(!u)return;const n=_reassignAllUnknown(u);buildPersons();showToast('✓ '+n+' items toegewezen aan '+u);})()" style="background:var(--green);color:#fff;border:none;font-family:inherit;font-size:11px;padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap;touch-action:manipulation;">Wijs toe</button>
       </div>` : '';
     return `<div class="person-card">
       <div class="person-name">
@@ -3395,8 +3442,8 @@ function buildPersons(){
       </div>
       <div class="person-track"><div class="person-fill" style="width:${pct}%"></div></div>
       <div class="person-items">
-        ${recentItems.map(it=>`<div class="person-item-row"><span>${esc(it.section)} — ${esc(it.label)}</span><span style="color:#bbb;margin-left:auto;font-size:10px">${fmtTime(it.ts)}</span></div>`).join('')}
-        ${items.length>5?`<div style="color:#bbb;font-size:10px;padding-top:4px">+ ${items.length-5} meer items…</div>`:''}
+        ${recentItems.map(it=>`<div class="person-item-row"><span>${esc(it.section)} — ${esc(it.label)}</span><span style="color:var(--rg-soft);margin-left:auto;font-size:10px">${fmtTime(it.ts)}</span></div>`).join('')}
+        ${items.length>5?`<div style="color:var(--rg-soft);font-size:10px;padding-top:4px">+ ${items.length-5} meer items…</div>`:''}
       </div>
       ${assignUI}
     </div>`;
@@ -3521,7 +3568,7 @@ function buildProblems(){
   document.getElementById("problems-count").textContent = openCount+" open"+(noteCount?` · ${noteCount} notities`:'');
 
   if(items.length===0){
-    wrap.innerHTML='<p style="color:#aaa;font-size:12px;padding:20px 0;text-align:center;">Geen openstaande items 🎾</p>';
+    wrap.innerHTML='<p style="color:var(--rg-soft);font-size:12px;padding:20px 0;text-align:center;">Geen openstaande items 🎾</p>';
     return;
   }
 
@@ -3532,12 +3579,12 @@ function buildProblems(){
 
   wrap.innerHTML = (withNote.length ? `<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-dark);padding:8px 0 4px">📝 Met notitie (${withNote.length})</div>` : '')
     + sorted.map((item,idx)=>`
-    ${idx===withNote.length && withNote.length>0 && withoutNote.length>0 ? `<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#aaa;padding:12px 0 4px">Overige open (${withoutNote.length})</div>` : ''}
+    ${idx===withNote.length && withNote.length>0 && withoutNote.length>0 ? `<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--rg-soft);padding:12px 0 4px">Overige open (${withoutNote.length})</div>` : ''}
     <div class="problem-item${item.note?' has-note':''}">
       <div class="problem-section">${esc(item.section)}</div>
       <div class="problem-label">${esc(item.label)}${item.done?'':' <span style="color:var(--clay);font-size:10px">● Open</span>'}</div>
       ${item.note?`<div class="problem-note">📝 ${esc(item.note)}</div>`:''}
-      ${item.user||item.ts?`<div class="problem-note" style="color:#bbb">👤 ${esc(item.user||'—')} · ${fmtTime(item.ts)}</div>`:''}
+      ${item.user||item.ts?`<div class="problem-note" style="color:var(--rg-soft)">👤 ${esc(item.user||'—')} · ${fmtTime(item.ts)}</div>`:''}
     </div>`).join('');
 }
 
@@ -3720,7 +3767,7 @@ function _renderBackupSlots(slots){
     slots.map((s, i) =>
       `<div style="display:flex;align-items:center;gap:8px;margin-bottom:${i<slots.length-1?'6px':'0'}">
         <span style="flex:1;font-size:10px;color:var(--green);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${esc(s.label)} · ${fmtTime(s.ts)}</span>
-        <button onclick="adminRestoreBackup(${i})" style="background:var(--green);color:#fff;border:none;font-family:'DM Mono',monospace;font-size:10px;padding:5px 10px;border-radius:6px;cursor:pointer;touch-action:manipulation;white-space:nowrap;">↩ Herstel</button>
+        <button onclick="adminRestoreBackup(${i})" style="background:var(--green);color:#fff;border:none;font-family:inherit;font-size:10px;padding:5px 10px;border-radius:6px;cursor:pointer;touch-action:manipulation;white-space:nowrap;">↩ Herstel</button>
       </div>`
     ).join('');
 }
@@ -3750,10 +3797,10 @@ function adminRestoreBackup(idx){
     const conf = document.createElement('div');
     conf.className = 'restore-confirm';
     conf.style.cssText = 'margin-top:10px;background:rgba(193,68,14,.08);border:1.5px solid var(--clay);border-radius:8px;padding:10px 12px;font-size:11px;';
-    conf.innerHTML = `<div style="margin-bottom:8px;color:var(--clay-dark);font-weight:600;">⚠️ "${esc(slot.label)}" terugzetten?<br><span style="font-weight:400;color:#888;">Huidige staat wordt overschreven.</span></div>
+    conf.innerHTML = `<div style="margin-bottom:8px;color:var(--clay-dark);font-weight:600;">⚠️ "${esc(slot.label)}" terugzetten?<br><span style="font-weight:400;color:var(--rg-soft);">Huidige staat wordt overschreven.</span></div>
       <div style="display:flex;gap:8px;">
-        <button onclick="(function(){var s=JSON.parse(localStorage.getItem('${BACKUP_KEY}')||'[]');var sl=s[${idx}];if(sl&&sl.data){_localSaveRaw(sl.data);if(window.pushToSupabase)window.pushToSupabase(sl.data);buildAllLists();refreshAll();showToast('Backup teruggezet.');}document.querySelector('.restore-confirm')?.remove();})()" style="flex:1;padding:8px;background:var(--clay-dark);color:white;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;touch-action:manipulation;">Ja, terugzetten</button>
-        <button onclick="this.closest('.restore-confirm').remove()" style="padding:8px 12px;background:none;border:1.5px solid var(--border);color:var(--ink);border-radius:6px;font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
+        <button onclick="(function(){var s=JSON.parse(localStorage.getItem('${BACKUP_KEY}')||'[]');var sl=s[${idx}];if(sl&&sl.data){_localSaveRaw(sl.data);if(window.pushToSupabase)window.pushToSupabase(sl.data);buildAllLists();refreshAll();showToast('Backup teruggezet.');}document.querySelector('.restore-confirm')?.remove();})()" style="flex:1;padding:8px;background:var(--clay-dark);color:white;border:none;border-radius:6px;font-family:inherit;font-size:10px;cursor:pointer;touch-action:manipulation;">Ja, terugzetten</button>
+        <button onclick="this.closest('.restore-confirm').remove()" style="padding:8px 12px;background:none;border:1.5px solid var(--border);color:var(--ink);border-radius:6px;font-family:inherit;font-size:10px;cursor:pointer;touch-action:manipulation;">Annuleer</button>
       </div>`;
     wrap.appendChild(conf);
   } catch(e){ showToast('Backup terugzetten mislukt.'); }
@@ -3884,11 +3931,7 @@ function _fmtPhaseDate(str){
 function renderOdPhaseStrip(){
   const el = document.getElementById('od-phase-strip');
   if(!el) return;
-  const phases = [
-    { key:'rig',  name:'Rig',        start:'2027-04-26', end:'2027-05-16' },
-    { key:'qual', name:'Qualifiers', start:'2027-05-17', end:'2027-05-22' },
-    { key:'tour', name:'Tournament', start:'2027-05-23', end:'2027-06-06' },
-  ];
+  const phases = RG_PHASES;
   const DAY = 86400000;
   const now = new Date();
   const todayStr = localDateStr(now);
@@ -4092,7 +4135,7 @@ window.renderOdLog = function renderOdLog(){
   if(homeBar) homeBar.style.width = entries.length ? Math.min(100, entries.length * 10) + '%' : '0%';
   if(homeTodos){
     if(openTodos > 0){
-      homeTodos.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:rgba(193,68,14,.13);border:1.5px solid rgba(193,68,14,.35);color:var(--clay-dark);border-radius:6px;padding:4px 9px;font-size:11px;font-weight:700;font-family:'DM Mono',monospace;letter-spacing:.04em;">⚡ ${openTodos} openstaande actie${openTodos!==1?'s':''}</span>`;
+      homeTodos.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:rgba(193,68,14,.13);border:1.5px solid rgba(193,68,14,.35);color:var(--clay-dark);border-radius:6px;padding:4px 9px;font-size:11px;font-weight:700;font-family:inherit;letter-spacing:.04em;">⚡ ${openTodos} openstaande actie${openTodos!==1?'s':''}</span>`;
       homeTodos.style.display = '';
     } else {
       homeTodos.style.display = 'none';
@@ -4140,7 +4183,7 @@ window.renderOdLog = function renderOdLog(){
         if(typeof e.todo === 'string') return e.todo ? `<div class="od-section"><div class="od-section-label">📌 To do volgende ploeg</div><div class="od-section-text">${esc(e.todo)}</div></div>` : '';
         if(!todoItems.length) return '';
         const checks = todoItems.map((item,i)=>`<div class="od-todo-check${item.done?' od-todo-done':''}${item.urgent&&!item.done?' od-todo-urgent':''}" id="od-td-${e.id}-${i}" onclick="toggleOdTodo(${e.id},${i})" style="touch-action:manipulation;"><div class="od-todo-check-box${item.done?' on':''}"><span class="ck">✓</span></div><div class="od-todo-check-right">${item.urgent&&!item.done?'<span class="od-todo-urgent-badge">!!</span>':''}<span class="od-todo-check-text">${esc(item.text)}</span><span class="od-todo-check-meta">${item.done&&item.doneTs?`${esc(item.doneBy||'')}${item.doneBy?' · ':''}${fmtTime(item.doneTs)}`:''}</span></div></div>`).join('');
-        if(allDone) return `<div class="od-section"><div id="od-todos-label-${e.id}" class="od-section-label od-todos-done-label" onclick="odExpandTodos(${e.id})" style="cursor:pointer;display:flex;align-items:center;gap:6px;"><span style="color:var(--green);">✓</span> ${todoItems.length} actie${todoItems.length>1?'s':''} afgerond <span id="od-todos-chev-${e.id}" style="font-size:9px;color:#aaa;margin-left:auto;">▸</span></div><div id="od-todos-${e.id}" style="display:none;"><div class="od-todo-checks" style="margin-top:6px;">${checks}</div></div></div>`;
+        if(allDone) return `<div class="od-section"><div id="od-todos-label-${e.id}" class="od-section-label od-todos-done-label" onclick="odExpandTodos(${e.id})" style="cursor:pointer;display:flex;align-items:center;gap:6px;"><span style="color:var(--green);">✓</span> ${todoItems.length} actie${todoItems.length>1?'s':''} afgerond <span id="od-todos-chev-${e.id}" style="font-size:9px;color:var(--rg-soft);margin-left:auto;">▸</span></div><div id="od-todos-${e.id}" style="display:none;"><div class="od-todo-checks" style="margin-top:6px;">${checks}</div></div></div>`;
         return `<div class="od-section"><div id="od-todos-label-${e.id}" class="od-section-label">📌 To do</div><div id="od-todos-${e.id}"><div class="od-todo-checks">${checks}</div></div></div>`;
       })();
       const av = getUserAvatar(e.name||'');
@@ -4248,7 +4291,7 @@ function _checkOdTodosCollapse(entryId){
     label.className = 'od-section-label od-todos-done-label';
     label.style.cssText = 'cursor:pointer;display:flex;align-items:center;gap:6px;';
     label.onclick = ()=>odExpandTodos(entryId);
-    label.innerHTML = `<span style="color:var(--green);">✓</span> ${entry.todo.length} actie${entry.todo.length>1?'s':''} afgerond <span id="od-todos-chev-${entryId}" style="font-size:9px;color:#aaa;margin-left:auto;">▸</span>`;
+    label.innerHTML = `<span style="color:var(--green);">✓</span> ${entry.todo.length} actie${entry.todo.length>1?'s':''} afgerond <span id="od-todos-chev-${entryId}" style="font-size:9px;color:var(--rg-soft);margin-left:auto;">▸</span>`;
     if(container) container.style.display = 'none';
     const item = label.closest('.od-item');
     if(item) item.style.borderLeft = '';
@@ -4323,10 +4366,10 @@ function deleteOverdracht(id){
   overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:24px;width:calc(100% - 48px);max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
     <div style="font-size:28px;margin-bottom:10px">🗑️</div>
     <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px">Verwijderen?</div>
-    <div style="font-size:11px;color:#aaa;margin-bottom:20px;letter-spacing:.04em">Deze overdracht wordt permanent verwijderd</div>
+    <div style="font-size:11px;color:var(--rg-soft);margin-bottom:20px;letter-spacing:.04em">Deze overdracht wordt permanent verwijderd</div>
     <div style="display:flex;gap:8px">
-      <button id="od-del-cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
-      <button id="od-del-confirm" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Verwijderen</button>
+      <button id="od-del-cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
+      <button id="od-del-confirm" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">Verwijderen</button>
     </div>
   </div>`;
   document.body.appendChild(overlay);
@@ -4395,8 +4438,8 @@ function removeUser(name){
       const conf = document.createElement('div');
       conf.className = 'user-row-confirm';
       conf.innerHTML = `<span style="font-size:11px;color:var(--clay);">Verwijderen?</span>
-        <button onclick="doRemoveUser(${jsArg(name)})" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:'DM Mono',monospace;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Ja</button>
-        <button onclick="this.closest('.user-row-confirm').remove();row.querySelector('.user-row-del').style.display='flex';" style="background:none;border:1px solid var(--border);color:var(--ink);font-family:'DM Mono',monospace;font-size:10px;padding:5px 10px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Nee</button>`;
+        <button onclick="doRemoveUser(${jsArg(name)})" style="background:var(--clay-dark);color:var(--cream);border:none;font-family:inherit;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Ja</button>
+        <button onclick="this.closest('.user-row-confirm').remove();row.querySelector('.user-row-del').style.display='flex';" style="background:none;border:1px solid var(--border);color:var(--ink);font-family:inherit;font-size:10px;padding:5px 10px;border-radius:5px;cursor:pointer;touch-action:manipulation;">Nee</button>`;
       row.querySelector('.user-row-del').style.display = 'none';
       row.appendChild(conf);
     }
@@ -4564,10 +4607,10 @@ function restoreFromFile(input){
     overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:24px;width:calc(100% - 48px);max-width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">
       <div style="font-size:28px;margin-bottom:10px">📂</div>
       <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px">Back-up terugzetten?</div>
-      <div style="font-size:11px;color:#888;margin-bottom:20px;letter-spacing:.03em">${esc(file.name)}<br>De huidige stand wordt voor het hele team vervangen. Er wordt eerst een back-up van de huidige stand bewaard.</div>
+      <div style="font-size:11px;color:var(--rg-soft);margin-bottom:20px;letter-spacing:.03em">${esc(file.name)}<br>De huidige stand wordt voor het hele team vervangen. Er wordt eerst een back-up van de huidige stand bewaard.</div>
       <div style="display:flex;gap:8px">
-        <button id="restore-cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
-        <button id="restore-confirm" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;touch-action:manipulation">Terugzetten</button>
+        <button id="restore-cancel" style="flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">Annuleer</button>
+        <button id="restore-confirm" style="flex:1;padding:11px;background:#c0392b;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;cursor:pointer;touch-action:manipulation">Terugzetten</button>
       </div></div>`;
     document.body.appendChild(overlay);
     document.getElementById('restore-cancel').onclick = () => overlay.remove();
@@ -4593,6 +4636,11 @@ function restoreFromFile(input){
 function switchCourtTab(tab){
   document.getElementById('courts-tab-camera').style.display = tab==='camera' ? '' : 'none';
   document.getElementById('courts-tab-audio').style.display  = tab==='audio'  ? '' : 'none';
+  const page = document.getElementById('page-courts');
+  if(page) page.dataset.tab = tab;
+  const title = document.getElementById('courts-title');
+  if(title) title.textContent = tab==='audio' ? '🎧 Courts Audio' : '📹 Courts Video';
+  if(typeof refreshAll === 'function') refreshAll();
 }
 
 function buildAudioLists(){
