@@ -1,8 +1,10 @@
-const CACHE = 'rg2027-v137';
+const CACHE = 'rg2027-v139';
 // Sleutel voor de afbeeldingen: alleen aanwezig na inloggen (zie storeImageKey in app.js)
 const KEY_CACHE = 'rg-key';
 const KEY_URL = '/__rg_image_key';
-const KEEP = [CACHE, KEY_CACHE];
+// Versleutelde afbeeldingen in een eigen cache die blijft bestaan bij een nieuwe versie
+const IMG_CACHE = 'rg-img';
+const KEEP = [CACHE, KEY_CACHE, IMG_CACHE];
 const STATIC = [
   './',
   './index.html',
@@ -123,6 +125,24 @@ self.addEventListener('fetch', e => {
 });
 
 // ── Versleutelde afbeeldingen ──
+// Na inloggen stuurt de app een lijst; die bestanden worden alvast opgehaald (nog versleuteld),
+// zodat ze later direct verschijnen, ook bij slechte wifi.
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'warm-images') e.waitUntil(warmImages(e.data.paths || []));
+});
+async function warmImages(paths){
+  const c = await caches.open(IMG_CACHE);
+  for (const p of paths) {
+    try {
+      const u = new URL(p, self.registration.scope);
+      if (u.origin !== self.location.origin || !u.pathname.includes('/images/')) continue;
+      const encUrl = u.origin + u.pathname + '.enc';
+      if (await c.match(encUrl)) continue;
+      const r = await fetch(encUrl);
+      if (r.ok) await c.put(encUrl, r);
+    } catch (err) {}
+  }
+}
 const MIME = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', gif:'image/gif' };
 let _key = null, _keyB64 = null;
 
@@ -139,7 +159,7 @@ async function imageKey(){
 }
 
 async function encBytes(encUrl){
-  const c = await caches.open(CACHE);
+  const c = await caches.open(IMG_CACHE);
   const req = new Request(encUrl);
   const get = async () => {
     try { const r = await fetch(req, { cache: 'no-cache' }); if (r.ok) { await c.put(req, r.clone()); return r; } }

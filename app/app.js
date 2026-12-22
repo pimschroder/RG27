@@ -80,9 +80,21 @@
       if(error || !data?.value) return;
       await c.put('/__rg_image_key', new Response(data.value));
       _reloadImages();
+      _warmImages();
     }catch(e){}
   }
   window._clearImageKey = () => storeImageKey(null);
+
+  // Alle afbeeldingen alvast laten ophalen door de service worker (op de achtergrond)
+  function _warmImages(){
+    try{
+      const paths = new Set();
+      document.querySelectorAll('img[src*="images/"]').forEach(i => paths.add(i.getAttribute('src')));
+      if(typeof GAL_PHOTOS !== 'undefined') Object.values(GAL_PHOTOS).flat().forEach(p => paths.add(p));
+      if(typeof USER_AVATARS !== 'undefined') Object.values(USER_AVATARS).forEach(p => { if(typeof p === 'string' && p.includes('images/')) paths.add(p); });
+      navigator.serviceWorker?.ready.then(reg => reg.active?.postMessage({ type:'warm-images', paths:[...paths] }));
+    }catch(e){}
+  }
 
   // Afbeeldingen die mislukten (nog geen sleutel of service worker) opnieuw laden
   function _reloadImages(){
@@ -340,6 +352,8 @@
 
   let pushFailCount = 0;
 
+  // ook buiten dit blok bruikbaar (gebruikersbeheer, back-ups, meldingen)
+  window.showToast = showToast;
   function showToast(msg, opts={}){
     let el = document.getElementById("sync-toast");
     if(!el){
@@ -2558,6 +2572,7 @@ function _doRefresh(){
     const d=galItemDone(key), t=galItemTotal(key);
     txt("gal-note-"+key, d+" van "+t+" voltooid");
     chip("gal-pct-"+key, d, t);
+    bar("gal-"+key+"-bar", pct(d, t)); txt("gal-"+key+"-lbl", d+"/"+t); txt("count-gal-"+key, d+"/"+t);
   });
   document.querySelectorAll('.gal-floor-meta[data-keys]').forEach(el=>{
     const ks=el.dataset.keys.split(',');
@@ -2574,10 +2589,10 @@ function _doRefresh(){
   bar("sm-bar",     pct(dones.sm,totals.sm));  txt("sm-lbl",dones.sm+"/"+totals.sm);   txt("count-sm",dones.sm+"/"+totals.sm);  chip("chip-sm",dones.sm,totals.sm);  txt("sm-note-label",dones.sm+" van "+totals.sm+" voltooid");
 
   // CAM Checklist nav badges
-  bar("camck-pc-bar",  pct(dones.camck_pc, totals.camck_pc));  txt("camck-pc-lbl", dones.camck_pc+"/"+totals.camck_pc);   chip("chip-camck-pc", dones.camck_pc, totals.camck_pc);   txt("camck-pc-note",  dones.camck_pc+" van "+totals.camck_pc+" voltooid");
-  bar("camck-sl-bar",  pct(dones.camck_sl, totals.camck_sl));  txt("camck-sl-lbl", dones.camck_sl+"/"+totals.camck_sl);   chip("chip-camck-sl", dones.camck_sl, totals.camck_sl);   txt("camck-sl-note",  dones.camck_sl+" van "+totals.camck_sl+" voltooid");
-  bar("camck-sm-bar",  pct(dones.camck_sm, totals.camck_sm));  txt("camck-sm-lbl", dones.camck_sm+"/"+totals.camck_sm);   chip("chip-camck-sm", dones.camck_sm, totals.camck_sm);   txt("camck-sm-note",  dones.camck_sm+" van "+totals.camck_sm+" voltooid");
-  bar("camck-c14-bar", pct(dones.camck_c14,totals.camck_c14)); txt("camck-c14-lbl",dones.camck_c14+"/"+totals.camck_c14); chip("chip-camck-c14",dones.camck_c14,totals.camck_c14);  txt("camck-c14-note", dones.camck_c14+" van "+totals.camck_c14+" voltooid");
+  bar("camck-pc-bar",  pct(dones.camck_pc, totals.camck_pc));  txt("camck-pc-lbl", dones.camck_pc+"/"+totals.camck_pc);   chip("chip-camck-pc", dones.camck_pc, totals.camck_pc);   txt("camck-pc-note",  dones.camck_pc+" van "+totals.camck_pc+" voltooid"); txt("camck-count-pc", dones.camck_pc+"/"+totals.camck_pc);
+  bar("camck-sl-bar",  pct(dones.camck_sl, totals.camck_sl));  txt("camck-sl-lbl", dones.camck_sl+"/"+totals.camck_sl);   chip("chip-camck-sl", dones.camck_sl, totals.camck_sl);   txt("camck-sl-note",  dones.camck_sl+" van "+totals.camck_sl+" voltooid"); txt("camck-count-sl", dones.camck_sl+"/"+totals.camck_sl);
+  bar("camck-sm-bar",  pct(dones.camck_sm, totals.camck_sm));  txt("camck-sm-lbl", dones.camck_sm+"/"+totals.camck_sm);   chip("chip-camck-sm", dones.camck_sm, totals.camck_sm);   txt("camck-sm-note",  dones.camck_sm+" van "+totals.camck_sm+" voltooid"); txt("camck-count-sm", dones.camck_sm+"/"+totals.camck_sm);
+  bar("camck-c14-bar", pct(dones.camck_c14,totals.camck_c14)); txt("camck-c14-lbl",dones.camck_c14+"/"+totals.camck_c14); chip("chip-camck-c14",dones.camck_c14,totals.camck_c14);  txt("camck-c14-note", dones.camck_c14+" van "+totals.camck_c14+" voltooid"); txt("camck-count-c14", dones.camck_c14+"/"+totals.camck_c14);
   const camckTotal = (totals.camck_pc||0)+(totals.camck_sl||0)+(totals.camck_sm||0)+(totals.camck_c14||0);
   const camckDone  = (dones.camck_pc||0)+(dones.camck_sl||0)+(dones.camck_sm||0)+(dones.camck_c14||0);
   txt("camck-total-count", camckDone+"/"+camckTotal);
@@ -5186,3 +5201,17 @@ function _mgRenderLeaderboard(entries, currentPlayer, currentScore){
   }).join('');
   return `<div class="mg-lb-title">🏆 Top scores</div>${rows}`;
 }
+
+// Afbeeldingen: laadvlak tot ze binnen zijn, en één nieuwe poging als het mislukt (slechte wifi)
+document.addEventListener('load', e => {
+  const img = e.target;
+  if(img && img.tagName === 'IMG') img.classList.add('is-loaded');
+}, true);
+document.addEventListener('error', e => {
+  const img = e.target;
+  if(!img || img.tagName !== 'IMG' || img.dataset.retried) return;
+  const src = img.getAttribute('src') || '';
+  if(!src.includes('images/')) return;
+  img.dataset.retried = '1';
+  setTimeout(() => { img.removeAttribute('src'); img.setAttribute('src', src); }, 2500);
+}, true);

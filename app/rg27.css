@@ -3,7 +3,7 @@
 /* ── Kleuren en letters ─────────────────────────────────────────── */
 :root{
   --rg-bg:#F4EFE6; --rg-tile:#FFFFFF; --rg-line:#E8DCC8;
-  --rg-ink:#221A12; --rg-soft:#857761;
+  --rg-ink:#221A12; --rg-soft:#6E6150;
   --rg-head:#221A12; --rg-head-ink:#F4EFE6; --rg-head-soft:#9C8E76; --rg-head-track:#3A2F22;
   --rg-accent:#C2501E; --rg-accent-on-dark:#E8835A; --rg-done:#2F7A3B;
   --rg-radius:12px; --rg-field:#FBF8F3;
@@ -458,3 +458,28 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 :root .modal-input:focus, :root .od-input:focus, :root .od-textarea:focus, :root .od-todo-input:focus{ border-color:var(--rg-accent); outline:none; }
 :root .simple-note, :root .cam-note-input, :root .pos-note-input{ min-height:32px; padding:6px 10px; line-height:1.35; font-size:13px; }
 #prep-note-input{ min-height:84px; padding:10px 12px; line-height:1.4; }
+:root .login-hint, :root #login-sync-status, :root .login-card .pw-toggle, :root #page-login .login-eye{ color:#A39887 !important; }
+
+/* Losse grijstinten uit de oude stylesheet volgen de leesbare bijtekstkleur */
+:root .ccl-chip:not(.on), :root .ccl-filter-btn:not(.active), :root .od-todo-label, :root #page-overdracht .od-todo-label, :root .od-add-todo-btn,
+:root .od-clock-small, :root .od-clock-seg.is-future .od-clock-name, :root .od-shift-seg button:not(.on), :root .od-field-label,
+:root .gal-photo figcaption, :root .gal-floor-meta, :root .user-row-edit, :root .user-rename-cancel,
+:root .admin-mgmt-btn span:last-child, :root .person-items, :root .person-count, :root .problem-note, :root .problem-section,
+:root .modal-close, :root .modal-sub, :root .dash-card-count, :root .item-note, :root .empty-page p{ color:var(--rg-soft); }
+:root .ccl-chip:not(.on){ background:var(--rg-tile); border-color:var(--rg-line); }
+:root .ccl-filter-btn:not(.active){ background:var(--rg-tile); }
+/* bijtekst in de oranje camera- en positiekoppen beter leesbaar */
+:root .cam-sub, :root .cam-pct, :root .pos-subtitle, :root .pos-pct{ color:rgba(245,237,216,.88); }
+:root .cam-arrow, :root .pos-arrow{ color:rgba(245,237,216,.85); }
+
+/* Laadvlak voor plattegronden en foto's */
+.court-map:not(.is-loaded), .audioplan-img:not(.is-loaded), .gal-photo img:not(.is-loaded){
+  min-height:160px; color:transparent;
+  background:linear-gradient(100deg, var(--rg-line) 30%, var(--rg-tile) 50%, var(--rg-line) 70%) 0 0/200% 100%;
+  animation:rg-shimmer 1.4s linear infinite;
+}
+@keyframes rg-shimmer{ to{ background-position:-200% 0; } }
+@media (prefers-reduced-motion:reduce){ .court-map:not(.is-loaded), .audioplan-img:not(.is-loaded), .gal-photo img:not(.is-loaded){ animation:none; } }
+/* zon/maan-knop altijd achteraan en iets kleiner op pagina's met extra knoppen */
+.sub-header-inner .rg-theme-btn{ order:99; width:36px; height:36px; font-size:16px; }
+.sub-header-inner > div:has(.sub-title){ min-width:0; }
