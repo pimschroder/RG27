@@ -1,4 +1,4 @@
-const CACHE = 'rg2027-v140';
+const CACHE = 'rg2027-v141';
 // Sleutel voor de afbeeldingen: alleen aanwezig na inloggen (zie storeImageKey in app.js)
 const KEY_CACHE = 'rg-key';
 const KEY_URL = '/__rg_image_key';
@@ -14,6 +14,8 @@ const STATIC = [
   './rg27.css',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './apple-touch-icon.png',
   './merge.js',
   './phases.js',
 ];
