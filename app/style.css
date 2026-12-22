@@ -481,3 +481,12 @@ main>.gal-photo+.gal-photo{margin-top:-12px}
 .gal-photos{margin-bottom:28px}
 .gal-photos .gal-photo{margin:0 0 12px}
 .gal-photos .gal-photo:last-child{margin-bottom:0}
+
+/* Gallery-overzicht: ruimtes per verdieping */
+.gal-floor{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:18px 2px 8px;margin-top:6px;border-bottom:1.5px solid var(--border)}
+.gal-floor:first-child{padding-top:0;margin-top:0}
+.gal-floor-name{font-family:"Playfair Display",serif;font-size:17px;font-weight:700;color:var(--clay-dark)}
+.gal-floor-meta{font-size:11px;color:#8a7f6e;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+[data-theme="dark"] .gal-floor-name{color:var(--clay-light)}
+#gal-nav-list .gal-floor + .nav-item{margin-top:6px}
+.gal-floor-name{font-variant-numeric:lining-nums}

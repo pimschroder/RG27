@@ -580,6 +580,7 @@ const GALLERY_ITEMS = [
   ["QC AUDIO",       "Quality Control Audio"],
   ["QC PRODUCTION",  "Quality Control Production"],
   ["GFX",            "Graphics"],
+  ["WHISPER OFFICE", "Whisper"],
 ];
 
 const C14_CAMS = [
@@ -616,6 +617,7 @@ const EVS_PC_ITEMS = ["PC EVS CO-ORD", "PC EVS OP 1", "PC EVS OP 2", "PC EVS OP 
 const QC_AUDIO_ITEMS = ["QC AUDIO"];
 const QC_PRODUCTION_ITEMS = ["VIDEO QC 1", "VIDEO QC 2"];
 const GFX_ITEMS = ["GFX 1", "GFX 2"];
+const WHISPER_ITEMS = ["Julien", "Dom"];
 
 
 const PC_CAMS = [
@@ -1161,6 +1163,7 @@ window.buildAllLists = function buildAllLists(){
   buildSimpleList("list-gal-QC-AUDIO","gal_QC_AUDIO",QC_AUDIO_ITEMS);
   buildSimpleList("list-gal-QC-PRODUCTION","gal_QC_PRODUCTION",QC_PRODUCTION_ITEMS);
   buildSimpleList("list-gal-GFX","gal_GFX",GFX_ITEMS);
+  buildSimpleList("list-gal-WHISPER","gal_WHISPER",WHISPER_ITEMS);
   buildCamPage("list-c14","c14",C14_CAMS);
   buildCamPage("list-pc","pc",PC_CAMS);
   buildCamPage("list-sl","sl",SL_CAMS);
@@ -1375,10 +1378,31 @@ function buildGallery(){
   const wrap = document.getElementById("gal-nav-list");
   if(!wrap) return;
   wrap.innerHTML = "";
-  const keys = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF-CAMS', 'NOVA-105', 'SL-PRODUCTION', 'SL-AUDIO', 'SM-PRODUCTION', 'SM-AUDIO', 'EIC-AIC', 'EMG-OFFICE', 'EVS-SL', 'EVS-PC', 'QC-AUDIO', 'QC-PRODUCTION', 'GFX'];
-  const labels = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF CAMS', 'NOVA 105', 'SL PRODUCTION', 'SL AUDIO', 'SM PRODUCTION', 'SM AUDIO', "EIC/AIC GALLERY'S", 'GRAVITY MEDIA OFFICE', 'EVS SL', 'EVS PC', 'QC AUDIO', 'QC PRODUCTION', 'GFX'];
-  const notes = ['Camera Control Shading Room', '', 'Master Control Room', 'Comms', 'Fédération Française de Tennis', 'RF', 'Gravity Media NOVA 105', 'Suzanne Lenglen Production', 'Suzanne Lenglen Audio', 'Simonne Mathieu Production', 'Simonne Mathieu Audio', 'Engineer In Charge / Audio In Charge', 'Kantoor', "Slomo's Suzanne Lenglen", "Slomo's Philippe Chatrier", 'Quality Control Audio', 'Quality Control Production', 'Graphics'];
-  keys.forEach((key, i) => {
+  const keys = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF-CAMS', 'NOVA-105', 'SL-PRODUCTION', 'SL-AUDIO', 'SM-PRODUCTION', 'SM-AUDIO', 'EIC-AIC', 'EMG-OFFICE', 'EVS-SL', 'EVS-PC', 'QC-AUDIO', 'QC-PRODUCTION', 'GFX', 'WHISPER'];
+  const labels = ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF CAMS', 'NOVA 105', 'SL PRODUCTION', 'SL AUDIO', 'SM PRODUCTION', 'SM AUDIO', "EIC/AIC GALLERY'S", 'GRAVITY MEDIA OFFICE', 'EVS SL', 'EVS PC', 'QC AUDIO', 'QC PRODUCTION', 'GFX', 'WHISPER OFFICE'];
+  const notes = ['Camera Control Shading Room', '', 'Master Control Room', 'Comms', 'Fédération Française de Tennis', 'RF', 'Gravity Media NOVA 105', 'Suzanne Lenglen Production', 'Suzanne Lenglen Audio', 'Simonne Mathieu Production', 'Simonne Mathieu Audio', 'Engineer In Charge / Audio In Charge', 'Kantoor', "Slomo's Suzanne Lenglen", "Slomo's Philippe Chatrier", 'Quality Control Audio', 'Quality Control Production', 'Graphics', 'Whisper'];
+  // Ruimtes per verdieping
+  const GAL_FLOORS = [
+    { name: 'Begane grond',  keys: ['CCSR','CIR','MCR','INTERCOM','FFT','RF-CAMS'] },
+    { name: '1e verdieping', keys: ['SL-PRODUCTION','SL-AUDIO','SM-PRODUCTION','SM-AUDIO','EIC-AIC','EMG-OFFICE','EVS-SL','EVS-PC','QC-AUDIO','QC-PRODUCTION','GFX','WHISPER'] },
+    { name: 'Buiten',        keys: ['NOVA-105'] },
+  ];
+  const placed = new Set(GAL_FLOORS.flatMap(f => f.keys));
+  const rest = keys.filter(k => !placed.has(k));
+  if(rest.length) GAL_FLOORS.push({ name: 'Overig', keys: rest });
+
+  GAL_FLOORS.forEach(floor => {
+    const fDone  = floor.keys.reduce((a,k) => a + galItemDone(k), 0);
+    const fTotal = floor.keys.reduce((a,k) => a + galItemTotal(k), 0);
+    const head = document.createElement('div');
+    head.className = 'gal-floor';
+    head.innerHTML = `<span class="gal-floor-name">${floor.name}</span>
+      <span class="gal-floor-meta" data-keys="${floor.keys.join(',')}">${floor.keys.length} ${floor.keys.length === 1 ? 'ruimte' : 'ruimtes'} · ${fDone}/${fTotal}</span>`;
+    wrap.appendChild(head);
+    floor.keys.forEach(key => addRoom(key, keys.indexOf(key)));
+  });
+
+  function addRoom(key, i){
     const done = galItemDone(key);
     const total = galItemTotal(key);
     const div = document.createElement("div");
@@ -1395,7 +1419,7 @@ function buildGallery(){
         <span class="nav-arrow">→</span>
       </div>`;
     wrap.appendChild(div);
-  });
+  }
 }
 
 const GAL_TOTALS = {
@@ -1407,7 +1431,8 @@ const GAL_TOTALS = {
   "EMG-OFFICE":EMG_OFFICE_ITEMS.length,"EVS-SL":EVS_SL_ITEMS.length,
   "EVS-PC":EVS_PC_ITEMS.length,"QC-AUDIO":QC_AUDIO_ITEMS.length,
   "QC-PRODUCTION":QC_PRODUCTION_ITEMS.length,
-  "GFX":GFX_ITEMS.length
+  "GFX":GFX_ITEMS.length,
+  "WHISPER":WHISPER_ITEMS.length
 };
 const GAL_SK = {
   "CCSR":"gal_CCSR","CIR":"gal_CIR","MCR":"gal_MCR","INTERCOM":"gal_INTERCOM",
@@ -1417,7 +1442,8 @@ const GAL_SK = {
   "EIC-AIC":"gal_EIC_AIC","EMG-OFFICE":"gal_EMG_OFFICE",
   "EVS-SL":"gal_EVS_SL","EVS-PC":"gal_EVS_PC",
   "QC-AUDIO":"gal_QC_AUDIO","QC-PRODUCTION":"gal_QC_PRODUCTION",
-  "GFX":"gal_GFX"
+  "GFX":"gal_GFX",
+  "WHISPER":"gal_WHISPER"
 };
 function galItemTotal(key){ return GAL_TOTALS[key] || 0; }
 function galItemDone(key){
@@ -2144,8 +2170,8 @@ const SECTIONS = [
     total:()=>PC_MIC_ITEMS.length+SL_MIC_ITEMS.length+SM_MIC_ITEMS.length+C14_MIC_ITEMS.length+PC_SB_ITEMS.length+SL_SB_ITEMS.length+SM_SB_ITEMS.length+C14_SB_ITEMS.length,
     done:()=>simpleDone("audio_pc",PC_MIC_ITEMS.length)+simpleDone("audio_sl",SL_MIC_ITEMS.length)+simpleDone("audio_sm",SM_MIC_ITEMS.length)+simpleDone("audio_c14",C14_MIC_ITEMS.length)+simpleDone("sb_pc",PC_SB_ITEMS.length)+simpleDone("sb_sl",SL_SB_ITEMS.length)+simpleDone("sb_sm",SM_SB_ITEMS.length)+simpleDone("sb_c14",C14_SB_ITEMS.length) },
   { key:"comm",       listId:"list-comm",      cams:null,       total:()=>PC4TH_POSITIONS.length*POS_CHECKS.length+PC5TH_POSITIONS.length*POS_CHECKS.length+COMMSL_POSITIONS.length*POS_CHECKS.length+COMMSM_POSITIONS.length*POS_CHECKS.length, done:()=>posDone("comm_pc4th",PC4TH_POSITIONS)+posDone("comm_pc5th",PC5TH_POSITIONS)+posDone("comm_sl",COMMSL_POSITIONS)+posDone("comm_sm",COMMSM_POSITIONS) },
-  { key:"gal",        listId:null,             cams:null,       total:()=>CCSR_ITEMS.length+CIR_ITEMS.length+MCR_ITEMS.length+INTERCOM_ITEMS.length+FFT_ITEMS.length+RF_CAMS_ITEMS.length+NOVA_105_ITEMS.length+SL_PRODUCTION_ITEMS.length+SL_AUDIO_ITEMS.length+SM_PRODUCTION_ITEMS.length+SM_AUDIO_ITEMS.length+EIC_AIC_ITEMS.length+EMG_OFFICE_ITEMS.length+EVS_SL_ITEMS.length+EVS_PC_ITEMS.length+QC_AUDIO_ITEMS.length+QC_PRODUCTION_ITEMS.length+GFX_ITEMS.length,
-    done:()=>simpleDone("gal_CCSR",CCSR_ITEMS.length)+simpleDone("gal_CIR",CIR_ITEMS.length)+simpleDone("gal_MCR",MCR_ITEMS.length)+simpleDone("gal_INTERCOM",INTERCOM_ITEMS.length)+simpleDone("gal_FFT",FFT_ITEMS.length)+simpleDone("gal_RF_CAMS",RF_CAMS_ITEMS.length)+simpleDone("gal_NOVA_105",NOVA_105_ITEMS.length)+simpleDone("gal_SL_PRODUCTION",SL_PRODUCTION_ITEMS.length)+simpleDone("gal_SL_AUDIO",SL_AUDIO_ITEMS.length)+simpleDone("gal_SM_PRODUCTION",SM_PRODUCTION_ITEMS.length)+simpleDone("gal_SM_AUDIO",SM_AUDIO_ITEMS.length)+simpleDone("gal_EIC_AIC",EIC_AIC_ITEMS.length)+simpleDone("gal_EMG_OFFICE",EMG_OFFICE_ITEMS.length)+simpleDone("gal_EVS_SL",EVS_SL_ITEMS.length)+simpleDone("gal_EVS_PC",EVS_PC_ITEMS.length)+simpleDone("gal_QC_AUDIO",QC_AUDIO_ITEMS.length)+simpleDone("gal_QC_PRODUCTION",QC_PRODUCTION_ITEMS.length)+simpleDone("gal_GFX",GFX_ITEMS.length) },
+  { key:"gal",        listId:null,             cams:null,       total:()=>CCSR_ITEMS.length+CIR_ITEMS.length+MCR_ITEMS.length+INTERCOM_ITEMS.length+FFT_ITEMS.length+RF_CAMS_ITEMS.length+NOVA_105_ITEMS.length+SL_PRODUCTION_ITEMS.length+SL_AUDIO_ITEMS.length+SM_PRODUCTION_ITEMS.length+SM_AUDIO_ITEMS.length+EIC_AIC_ITEMS.length+EMG_OFFICE_ITEMS.length+EVS_SL_ITEMS.length+EVS_PC_ITEMS.length+QC_AUDIO_ITEMS.length+QC_PRODUCTION_ITEMS.length+GFX_ITEMS.length+WHISPER_ITEMS.length,
+    done:()=>simpleDone("gal_CCSR",CCSR_ITEMS.length)+simpleDone("gal_CIR",CIR_ITEMS.length)+simpleDone("gal_MCR",MCR_ITEMS.length)+simpleDone("gal_INTERCOM",INTERCOM_ITEMS.length)+simpleDone("gal_FFT",FFT_ITEMS.length)+simpleDone("gal_RF_CAMS",RF_CAMS_ITEMS.length)+simpleDone("gal_NOVA_105",NOVA_105_ITEMS.length)+simpleDone("gal_SL_PRODUCTION",SL_PRODUCTION_ITEMS.length)+simpleDone("gal_SL_AUDIO",SL_AUDIO_ITEMS.length)+simpleDone("gal_SM_PRODUCTION",SM_PRODUCTION_ITEMS.length)+simpleDone("gal_SM_AUDIO",SM_AUDIO_ITEMS.length)+simpleDone("gal_EIC_AIC",EIC_AIC_ITEMS.length)+simpleDone("gal_EMG_OFFICE",EMG_OFFICE_ITEMS.length)+simpleDone("gal_EVS_SL",EVS_SL_ITEMS.length)+simpleDone("gal_EVS_PC",EVS_PC_ITEMS.length)+simpleDone("gal_QC_AUDIO",QC_AUDIO_ITEMS.length)+simpleDone("gal_QC_PRODUCTION",QC_PRODUCTION_ITEMS.length)+simpleDone("gal_GFX",GFX_ITEMS.length)+simpleDone("gal_WHISPER",WHISPER_ITEMS.length) },
   { key:"c14", listId:null, cams:C14_CAMS, total:()=>C14_CAMS.reduce((s,c)=>s+getRows("c14",c.num).length,0), done:()=>camDone("c14",C14_CAMS) },
   { key:"pc",  listId:null, cams:null,     total:()=>PC_CAMS.reduce((s,c)=>s+getRows("pc",c.num).length,0),   done:()=>camDone("pc",PC_CAMS) },
   { key:"sl",  listId:null, cams:null,     total:()=>SL_CAMS.reduce((s,c)=>s+getRows("sl",c.num).length,0),   done:()=>camDone("sl",SL_CAMS) },
@@ -2500,10 +2526,15 @@ function _doRefresh(){
   bar("gal-bar",    pct(dones.gal,totals.gal));       txt("gal-lbl",dones.gal+"/"+totals.gal);         txt("gal-count",dones.gal+"/"+totals.gal);
   const galMsg=document.getElementById("gal-done-msg"); if(galMsg) dones.gal===totals.gal&&totals.gal>0?galMsg.classList.add("visible"):galMsg.classList.remove("visible");
 
-  ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF-CAMS', 'NOVA-105', 'SL-PRODUCTION', 'SL-AUDIO', 'SM-PRODUCTION', 'SM-AUDIO', 'EIC-AIC', 'EMG-OFFICE', 'EVS-SL', 'EVS-PC', 'QC-AUDIO', 'QC-PRODUCTION', 'GFX'].forEach(key=>{
+  ['CCSR', 'CIR', 'MCR', 'INTERCOM', 'FFT', 'RF-CAMS', 'NOVA-105', 'SL-PRODUCTION', 'SL-AUDIO', 'SM-PRODUCTION', 'SM-AUDIO', 'EIC-AIC', 'EMG-OFFICE', 'EVS-SL', 'EVS-PC', 'QC-AUDIO', 'QC-PRODUCTION', 'GFX', 'WHISPER'].forEach(key=>{
     const d=galItemDone(key), t=galItemTotal(key);
     txt("gal-note-"+key, d+" van "+t+" voltooid");
     chip("gal-pct-"+key, d, t);
+  });
+  document.querySelectorAll('.gal-floor-meta[data-keys]').forEach(el=>{
+    const ks=el.dataset.keys.split(',');
+    const d=ks.reduce((a,k)=>a+galItemDone(k),0), t=ks.reduce((a,k)=>a+galItemTotal(k),0);
+    el.textContent = ks.length+' '+(ks.length===1?'ruimte':'ruimtes')+' · '+d+'/'+t;
   });
 
   bar("c14-bar",    pct(dones.c14,totals.c14));       txt("c14-lbl",dones.c14+"/"+totals.c14);         txt("count-c14",dones.c14+"/"+totals.c14);
@@ -2722,7 +2753,8 @@ function _doExportToExcel(){  // bewaard als alias; verwijderd in volgende oprui
     ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["GRAVITY-MEDIA-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
     ["EVS-SL",EVS_SL_ITEMS,"gal_EVS_SL"],["EVS-PC",EVS_PC_ITEMS,"gal_EVS_PC"],
     ["QC-AUDIO",QC_AUDIO_ITEMS,"gal_QC_AUDIO"],["QC-PRODUCTION",QC_PRODUCTION_ITEMS,"gal_QC_PRODUCTION"],
-    ["GFX",GFX_ITEMS,"gal_GFX"]
+    ["GFX",GFX_ITEMS,"gal_GFX"],
+    ["WHISPER OFFICE",WHISPER_ITEMS,"gal_WHISPER"]
   ];
   galExportMap.forEach(([label,items,sk])=>{
     items.forEach((name,i)=>{
@@ -3095,7 +3127,7 @@ function _reassignAllUnknown(newUser){
     });
   });
   // Simple items (gallery + audio)
-  const simpleKeys = ['gal_CCSR','gal_CIR','gal_MCR','gal_INTERCOM','gal_FFT','gal_RF_CAMS','gal_NOVA_105','gal_SL_PRODUCTION','gal_SL_AUDIO','gal_SM_PRODUCTION','gal_SM_AUDIO','gal_EIC_AIC','gal_EMG_OFFICE','gal_EVS_SL','gal_EVS_PC','gal_QC_AUDIO','gal_QC_PRODUCTION','gal_GFX','audio_pc','audio_sl','audio_sm','audio_c14','sb_pc','sb_sl','sb_sm','sb_c14'];
+  const simpleKeys = ['gal_CCSR','gal_CIR','gal_MCR','gal_INTERCOM','gal_FFT','gal_RF_CAMS','gal_NOVA_105','gal_SL_PRODUCTION','gal_SL_AUDIO','gal_SM_PRODUCTION','gal_SM_AUDIO','gal_EIC_AIC','gal_EMG_OFFICE','gal_EVS_SL','gal_EVS_PC','gal_QC_AUDIO','gal_QC_PRODUCTION','gal_GFX','gal_WHISPER','audio_pc','audio_sl','audio_sm','audio_c14','sb_pc','sb_sl','sb_sm','sb_c14'];
   simpleKeys.forEach(sk=>{
     if(!d[sk]) return;
     Object.values(d[sk]).forEach(item=>{
@@ -3176,6 +3208,7 @@ function buildActivity(){
     {key:'gal_QC_AUDIO',items:QC_AUDIO_ITEMS,lbl:'🖼 QC Audio'},
     {key:'gal_QC_PRODUCTION',items:QC_PRODUCTION_ITEMS,lbl:'🖼 QC Production'},
     {key:'gal_GFX',items:GFX_ITEMS,lbl:'🖼 GFX'},
+    {key:'gal_WHISPER',items:WHISPER_ITEMS,lbl:'🖼 Whisper Office'},
   ];
   for(const {key,items,lbl} of galMap){
     const sect=d[key]||{};
@@ -3293,6 +3326,7 @@ function buildPersons(){
     {key:'gal_QC_AUDIO',      items:QC_AUDIO_ITEMS,       lbl:'QC Audio'},
     {key:'gal_QC_PRODUCTION', items:QC_PRODUCTION_ITEMS,  lbl:'QC Production'},
     {key:'gal_GFX',           items:GFX_ITEMS,            lbl:'GFX'},
+    {key:'gal_WHISPER',       items:WHISPER_ITEMS,        lbl:'Whisper Office'},
   ];
   galMap.forEach(({key,items,lbl})=>{
     items.forEach((name,i)=>{
@@ -3471,6 +3505,7 @@ function buildProblems(){
     {key:'gal_QC_AUDIO',      items:QC_AUDIO_ITEMS,      lbl:'QC Audio'},
     {key:'gal_QC_PRODUCTION', items:QC_PRODUCTION_ITEMS, lbl:'QC Production'},
     {key:'gal_GFX',           items:GFX_ITEMS,           lbl:'GFX'},
+    {key:'gal_WHISPER',       items:WHISPER_ITEMS,       lbl:'Whisper Office'},
   ];
   galMap2.forEach(({key,items:list,lbl})=>{
     list.forEach((name,i)=>{
@@ -3560,7 +3595,8 @@ function _doExportExcel(){
     ["EIC-AIC",EIC_AIC_ITEMS,"gal_EIC_AIC"],["GRAVITY-MEDIA-OFFICE",EMG_OFFICE_ITEMS,"gal_EMG_OFFICE"],
     ["EVS-SL",EVS_SL_ITEMS,"gal_EVS_SL"],["EVS-PC",EVS_PC_ITEMS,"gal_EVS_PC"],
     ["QC-AUDIO",QC_AUDIO_ITEMS,"gal_QC_AUDIO"],["QC-PRODUCTION",QC_PRODUCTION_ITEMS,"gal_QC_PRODUCTION"],
-    ["GFX",GFX_ITEMS,"gal_GFX"]
+    ["GFX",GFX_ITEMS,"gal_GFX"],
+    ["WHISPER OFFICE",WHISPER_ITEMS,"gal_WHISPER"]
   ].forEach(([lbl,items,sk])=>{
     items.forEach((name,i)=>{
       const e=(d[sk]||{})[i]||{};
