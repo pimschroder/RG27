@@ -1404,9 +1404,8 @@ document.addEventListener('DOMContentLoaded', addGalleryPhotos);
 
 // Ruimtes per verdieping (gallery-overzicht en de kop van elke gallery-pagina)
 const GAL_FLOOR_LIST = [
-  { name: 'Begane grond',  keys: ['CCSR','CIR','MCR','INTERCOM','FFT','RF-CAMS'] },
+  { name: 'Begane grond',  keys: ['CCSR','CIR','MCR','INTERCOM','FFT','RF-CAMS','NOVA-105'] },
   { name: '1e verdieping', keys: ['SL-PRODUCTION','SL-AUDIO','SM-PRODUCTION','SM-AUDIO','EIC-AIC','EMG-OFFICE','EVS-SL','EVS-PC','QC-AUDIO','QC-PRODUCTION','GFX','WHISPER'] },
-  { name: 'Buiten',        keys: ['NOVA-105'] },
 ];
 
 // Zet de verdieping in de kop van elke gallery-pagina
@@ -2893,7 +2892,7 @@ function updateOnlineList(){
 function _applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.content = t === "dark" ? "#0C0B0A" : "#221A12";
+  if(meta) meta.content = t === "dark" ? "#0C0B0A" : "#BE441B";
   _syncDarkLabel();
 }
 function toggleDark(){

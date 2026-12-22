@@ -2,10 +2,18 @@
 
 /* ── Kleuren en letters ─────────────────────────────────────────── */
 :root{
-  --rg-bg:#F4EFE6; --rg-tile:#FFFFFF; --rg-line:#E8DCC8;
+  --rg-bg:#FFF8F1; --rg-tile:#FFFFFF; --rg-line:#F0E2D2;
   --rg-ink:#221A12; --rg-soft:#6E6150;
-  --rg-head:#221A12; --rg-head-ink:#F4EFE6; --rg-head-soft:#9C8E76; --rg-head-track:#3A2F22;
-  --rg-accent:#C2501E; --rg-accent-on-dark:#E8835A; --rg-done:#2F7A3B;
+  /* RG27 richting B: gravel-oranje kop met witte tekst, verder licht */
+  --rg-head:#BE441B; --rg-head-ink:#FFFFFF; --rg-head-soft:#FFF2EC; --rg-head-track:rgba(60,16,0,.22);
+  --rg-head-accent:#FFFFFF; --rg-head-hover:rgba(60,16,0,.34);
+  --rg-accent:#B8461B; --rg-accent-on-dark:#E8835A; --rg-done:#2F7A3B;
+  /* eigen kleur per onderdeel */
+  --rg-c-video:#D9572B; --rg-c-video-bg:#FFEDE3;
+  --rg-c-audio:#2F80D1; --rg-c-audio-bg:#E6F1FC;
+  --rg-c-comm:#8B5CD6;  --rg-c-comm-bg:#F2EAFE;
+  --rg-c-gal:#2F9A4B;   --rg-c-gal-bg:#E5F5E8;
+  --rg-c-prep-bg:#FFF1E2; --rg-c-od-bg:#EEF0F4;
   --rg-radius:12px; --rg-field:#FBF8F3;
   --rg-sans:'Instrument Sans', system-ui, -apple-system, sans-serif;
   --rg-serif:'Playfair Display', Georgia, serif;
@@ -18,7 +26,11 @@
   /* warm antraciet: kop het donkerst, dan achtergrond, tegels lichter */
   --rg-bg:#161412; --rg-tile:#221F1B; --rg-line:#36312B;
   --rg-ink:#F3EEE6; --rg-soft:#ADA394;
-  --rg-head:#0C0B0A; --rg-head-soft:#A39887; --rg-head-track:#2A2622;
+  --rg-head:#0C0B0A; --rg-head-ink:#F3EEE6; --rg-head-soft:#A39887; --rg-head-track:#2A2622;
+  --rg-head-accent:#E8835A; --rg-head-hover:#3A342D;
+  --rg-c-video-bg:rgba(217,87,43,.18); --rg-c-audio-bg:rgba(47,128,209,.2); --rg-c-comm-bg:rgba(139,92,214,.2); --rg-c-gal-bg:rgba(47,154,75,.2);
+  --rg-c-audio:#5BA2EA; --rg-c-comm:#A983E8; --rg-c-gal:#4FB46A; --rg-c-video:#E8835A;
+  --rg-c-prep-bg:rgba(232,131,90,.16); --rg-c-od-bg:rgba(255,255,255,.08);
   --rg-accent:#E8835A; --rg-done:#4FA661; --green:#2F7A3B;
   --rg-field:#1A1816;
   --cream:#2A2622;
@@ -34,8 +46,8 @@ html.rg-theme-anim, html.rg-theme-anim *{ transition:background-color .3s, borde
   background:var(--rg-head-track); color:var(--rg-head-ink);
   display:grid; place-items:center; font-size:18px; line-height:1; touch-action:manipulation;
 }
-.rg-theme-btn:hover{ filter:brightness(1.25); }
-.rg-theme-btn:focus-visible{ outline:2px solid var(--rg-accent-on-dark); outline-offset:2px; }
+.rg-theme-btn:hover{ background:var(--rg-head-hover); }
+.rg-theme-btn:focus-visible{ outline:2px solid var(--rg-head-accent); outline-offset:2px; }
 .rg-head-top .rg-theme-btn{ margin-left:auto; }
 .sub-header-inner .rg-theme-btn{ margin-left:auto; align-self:flex-start; }
 .rg-head-top .rg-avatar{ margin-left:0; }
@@ -250,13 +262,13 @@ header.rg-head::before, header.rg-head::after{ display:none; }
 .rg-timeline{ margin-top:18px; }
 .rg-tl-bar{ position:relative; display:grid; gap:3px; }
 .rg-tl-seg{ height:8px; border-radius:4px; background:var(--rg-head-track); overflow:hidden; display:block; }
-.rg-tl-seg i{ display:block; height:100%; background:var(--rg-accent-on-dark); border-radius:4px; }
+.rg-tl-seg i{ display:block; height:100%; background:var(--rg-head-accent); border-radius:4px; }
 .rg-tl-now{ position:absolute; top:-5px; width:2px; height:18px; margin-left:-1px; background:#fff; border-radius:1px; }
 .rg-tl-labels{ display:grid; gap:3px; margin-top:6px; font-size:11.5px; color:var(--rg-head-soft); white-space:nowrap; }
 .rg-tl-labels .is-current{ color:var(--rg-head-ink); font-weight:600; }
-.rg-head-line{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:14px; font-size:14px; color:#CFC3AD; }
+.rg-head-line{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:14px; font-size:14px; color:var(--rg-head-soft); }
 .rg-head-line b{ color:#fff; font-weight:600; }
-#home-head-line b{ color:var(--rg-accent-on-dark); font-size:19px; font-weight:700; }
+#home-head-line b{ color:var(--rg-head-accent); font-size:19px; font-weight:700; }
 
 main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 .rg-row{
@@ -334,7 +346,7 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
   font-size:0; letter-spacing:0;
 }
 .sub-header .back-btn::before{ content:"←"; font-size:18px; line-height:1; }
-.sub-header .back-btn:hover{ background:#4A3D2D; }
+.sub-header .back-btn:hover{ background:var(--rg-head-hover); }
 .sub-header .rg-badge{
   display:block; background:none; color:var(--rg-head-soft); padding:0; margin:0 0 2px !important;
   font-size:12px; font-weight:500; border-radius:0;
@@ -345,9 +357,9 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 .progress-wrap{ background:var(--rg-head); border-bottom:0; padding:6px 0 14px; }
 .progress-inner{ padding:0 18px; gap:12px; }
 .progress-track{ height:6px; background:var(--rg-head-track); }
-.progress-fill{ background:var(--rg-accent-on-dark); transition:width .5s ease; }
+.progress-fill{ background:var(--rg-head-accent); transition:width .5s ease; }
 .progress-fill.bar-full{ background:#4CC26A; }
-.progress-label{ color:#CFC3AD; font-size:13px; font-weight:600; min-width:48px; }
+.progress-label{ color:var(--rg-head-soft); font-size:13px; font-weight:600; min-width:48px; }
 
 /* ── Gallery-tabbladen ──────────────────────────────────────────── */
 [data-gal-panel][hidden]{ display:none !important; }
@@ -422,35 +434,37 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 .progress-wrap{ box-shadow:0 -1px 0 var(--rg-head); }
 
 /* ── Inloggen ───────────────────────────────────────────────────── */
+:root{ --lg-bg:#BE441B; --lg-ink:#FFFFFF; --lg-soft:#FFF2EC; --lg-field:#FFFFFF; --lg-field-line:#F3C9B5; --lg-field-ink:#221A12; --lg-ph:#7A6D5E; --lg-btn:#221A12; --lg-btn-ink:#FFFFFF; --lg-btn-hover:#3A2F22; }
+[data-theme="dark"]{ --lg-bg:#0C0B0A; --lg-ink:#F3EEE6; --lg-soft:#A39887; --lg-field:#1E1B18; --lg-field-line:#36312B; --lg-field-ink:#F3EEE6; --lg-ph:#857B6E; --lg-btn:#E8835A; --lg-btn-ink:#221A12; --lg-btn-hover:#F0956F; }
 :root .login-bg{
-  background:#221A12; background-image:none; align-items:stretch; justify-content:center;
+  background:var(--lg-bg); background-image:none; align-items:stretch; justify-content:center;
   min-height:100vh; min-height:100dvh;
 }
 :root .login-card{
-  background:none; box-shadow:none; border-radius:0; color:#F4EFE6; text-align:left;
+  background:none; box-shadow:none; border-radius:0; color:var(--lg-ink); text-align:left;
   max-width:420px; width:100%; display:flex; flex-direction:column;
   padding:calc(72px + env(safe-area-inset-top)) 26px calc(28px + env(safe-area-inset-bottom));
 }
-.rg-login-mark{ font-family:var(--rg-serif); font-weight:900; font-size:64px; letter-spacing:-.02em; line-height:1; color:#F4EFE6; margin:0; }
-.rg-login-sub{ color:#9C8E76; font-size:15px; margin:10px 0 0; }
+.rg-login-mark{ font-family:var(--rg-serif); font-weight:900; font-size:64px; letter-spacing:-.02em; line-height:1; color:var(--lg-ink); margin:0; }
+.rg-login-sub{ color:var(--lg-soft); font-size:15px; margin:10px 0 0; }
 #login-timeline{ margin-top:28px; }
+#page-login .rg-tl-labels{ color:var(--lg-soft); }
 .login-form{ margin-top:auto; margin-bottom:16px; padding-top:48px; }
 :root .login-input{
-  background:#2E251B; border:1px solid #43372A; color:#F4EFE6; border-radius:12px;
+  background:var(--lg-field); border:1px solid var(--lg-field-line); color:var(--lg-field-ink); border-radius:12px;
   font-size:16px; padding:14px 16px; text-align:left; letter-spacing:normal;
 }
-:root .login-input::placeholder{ color:#8A7C66; }
-:root .login-input:focus{ border-color:#E8835A; outline:none; }
+:root .login-input::placeholder{ color:var(--lg-ph); }
+:root .login-input:focus{ border-color:var(--lg-btn); outline:none; }
 :root .login-input option{ color:#221A12; }
-#page-login .login-form button[type="button"][onclick*="login-pw"]{ color:#B7A98F; }
+#page-login .login-form button[type="button"][onclick*="login-pw"]{ color:var(--lg-ph) !important; }
 :root .login-btn{
-  background:#E8835A; color:#221A12; border-radius:12px; font-size:16px; font-weight:700;
+  background:var(--lg-btn); color:var(--lg-btn-ink); border-radius:12px; font-size:16px; font-weight:700;
   padding:15px; letter-spacing:normal; text-transform:none; box-shadow:none; transform:none;
 }
-:root .login-btn:hover{ background:#F0956F; transform:none; box-shadow:none; }
-:root .access-req-link{ color:#B7A98F; text-transform:none; letter-spacing:normal; font-size:13px; }
-:root .login-hint{ color:#7A6D58 !important; text-align:center; font-size:12px; text-transform:none; letter-spacing:normal; }
-:root #login-sync-status{ color:#7A6D58 !important; text-align:center; letter-spacing:normal; }
+:root .login-btn:hover{ background:var(--lg-btn-hover); transform:none; box-shadow:none; }
+:root .access-req-link{ color:var(--lg-soft); text-transform:none; letter-spacing:normal; font-size:13px; }
+:root .login-hint, :root #login-sync-status{ color:var(--lg-soft) !important; text-align:center; font-size:12px; text-transform:none; letter-spacing:normal; }
 
 /* Donker: invoervelden duidelijk als veld, focus zichtbaar */
 [data-theme="dark"] input::placeholder, [data-theme="dark"] textarea::placeholder{ color:#857B6E; }
@@ -458,7 +472,6 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 :root .modal-input:focus, :root .od-input:focus, :root .od-textarea:focus, :root .od-todo-input:focus{ border-color:var(--rg-accent); outline:none; }
 :root .simple-note, :root .cam-note-input, :root .pos-note-input{ min-height:32px; padding:6px 10px; line-height:1.35; font-size:13px; }
 #prep-note-input{ min-height:84px; padding:10px 12px; line-height:1.4; }
-:root .login-hint, :root #login-sync-status, :root .login-card .pw-toggle, :root #page-login .login-eye{ color:#A39887 !important; }
 
 /* Losse grijstinten uit de oude stylesheet volgen de leesbare bijtekstkleur */
 :root .ccl-chip:not(.on), :root .ccl-filter-btn:not(.active), :root .od-todo-label, :root #page-overdracht .od-todo-label, :root .od-add-todo-btn,
@@ -483,3 +496,19 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 /* zon/maan-knop altijd achteraan en iets kleiner op pagina's met extra knoppen */
 .sub-header-inner .rg-theme-btn{ order:99; width:36px; height:36px; font-size:16px; }
 .sub-header-inner > div:has(.sub-title){ min-width:0; }
+
+/* ── Eigen kleur per tegel (RG27 B) ─────────────────────────────── */
+.rg-tile-icon, .rg-row-icon{
+  width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:22px;
+  background:var(--rg-c-bg, var(--rg-c-prep-bg)); flex:none;
+}
+#dash-grid .rg-tile:nth-child(1){ --rg-c:var(--rg-c-video); --rg-c-bg:var(--rg-c-video-bg); }
+#dash-grid .rg-tile:nth-child(2){ --rg-c:var(--rg-c-audio); --rg-c-bg:var(--rg-c-audio-bg); }
+#dash-grid .rg-tile:nth-child(3){ --rg-c:var(--rg-c-comm);  --rg-c-bg:var(--rg-c-comm-bg); }
+#dash-grid .rg-tile:nth-child(4){ --rg-c:var(--rg-c-gal);   --rg-c-bg:var(--rg-c-gal-bg); }
+#dash-grid .rg-tile .rg-bar i{ background:var(--rg-c, var(--rg-accent)); }
+#dash-grid .rg-tile.is-done .rg-bar i{ background:var(--rg-done); }
+.od-badge-wrap .rg-row-icon{ background:var(--rg-c-od-bg); }
+:root .rg-tile, :root .rg-row{ border-radius:16px; }
+.rg-mini i{ background:var(--rg-c-video); }
+:root .court-map-caption{ color:rgba(255,248,240,.95); }
