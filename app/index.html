@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noimageindex, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#8B2E07">
+<meta name="theme-color" content="#221A12">
+<script>
+// Thema zo vroeg mogelijk zetten: eigen keuze, anders de instelling van het toestel
+(function(){ try{
+  var t = localStorage.getItem('rg_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0C0B0A' : '#221A12';
+}catch(e){} })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RG2027">

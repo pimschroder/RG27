@@ -6,7 +6,7 @@
   --rg-ink:#221A12; --rg-soft:#857761;
   --rg-head:#221A12; --rg-head-ink:#F4EFE6; --rg-head-soft:#9C8E76; --rg-head-track:#3A2F22;
   --rg-accent:#C2501E; --rg-accent-on-dark:#E8835A; --rg-done:#2F7A3B;
-  --rg-radius:12px;
+  --rg-radius:12px; --rg-field:#FBF8F3;
   --rg-sans:'Instrument Sans', system-ui, -apple-system, sans-serif;
   --rg-serif:'Playfair Display', Georgia, serif;
   /* oude namen koppelen aan de nieuwe kleuren */
@@ -15,12 +15,30 @@
   --green:var(--rg-done); --cream:#EDE5D6; --gold:#C9A84C; --shadow:transparent;
 }
 [data-theme="dark"]{
-  --rg-bg:#17110B; --rg-tile:#241C14; --rg-line:#33291E;
-  --rg-ink:#F4EFE6; --rg-soft:#A89A82;
-  --rg-head:#0F0B07; --rg-head-track:#2E251B;
-  --rg-accent:#E8835A;
-  --cream:#2E251B;
+  /* warm antraciet: kop het donkerst, dan achtergrond, tegels lichter */
+  --rg-bg:#161412; --rg-tile:#221F1B; --rg-line:#36312B;
+  --rg-ink:#F3EEE6; --rg-soft:#ADA394;
+  --rg-head:#0C0B0A; --rg-head-soft:#A39887; --rg-head-track:#2A2622;
+  --rg-accent:#E8835A; --rg-done:#4FA661; --green:#2F7A3B;
+  --rg-field:#1A1816;
+  --cream:#2A2622;
+  color-scheme:dark;
 }
+/* zachte overgang bij wisselen (alleen als iemand zelf wisselt) */
+html.rg-theme-anim, html.rg-theme-anim *{ transition:background-color .3s, border-color .3s, color .3s !important; }
+@media (prefers-reduced-motion:reduce){ html.rg-theme-anim, html.rg-theme-anim *{ transition:none !important; } }
+
+/* Zon/maan-knop rechtsboven */
+.rg-theme-btn{
+  flex:none; width:40px; height:40px; border-radius:50%; border:0; cursor:pointer;
+  background:var(--rg-head-track); color:var(--rg-head-ink);
+  display:grid; place-items:center; font-size:18px; line-height:1; touch-action:manipulation;
+}
+.rg-theme-btn:hover{ filter:brightness(1.25); }
+.rg-theme-btn:focus-visible{ outline:2px solid var(--rg-accent-on-dark); outline-offset:2px; }
+.rg-head-top .rg-theme-btn{ margin-left:auto; }
+.sub-header-inner .rg-theme-btn{ margin-left:auto; align-self:flex-start; }
+.rg-head-top .rg-avatar{ margin-left:0; }
 
 body{
   font-family:var(--rg-sans);
@@ -362,7 +380,7 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 [data-theme="dark"] .simple-check, [data-theme="dark"] .checkbox, [data-theme="dark"] .cam-check-box, [data-theme="dark"] .pos-check-box{ border-color:#5A4A38; }
 .row-meta{ background:none; border:0; padding:0; font-size:12px; color:var(--rg-soft); }
 :root .simple-note, :root .cam-note-input, :root .pos-note-input, :root .note-input{
-  background:var(--rg-bg); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:8px;
+  background:var(--rg-field); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:8px;
 }
 
 /* ── Sectiekoppen, menu-rijen, kaarten ──────────────────────────── */
@@ -392,7 +410,7 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
   background:var(--rg-ink); color:var(--rg-bg); border-radius:10px; letter-spacing:normal; text-transform:none; font-weight:600;
 }
 :root .modal-input, :root .od-input, :root .od-textarea, :root .od-select, :root .user-add-input, :root .user-rename-input, :root .od-todo-input{
-  background:var(--rg-bg); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:10px;
+  background:var(--rg-field); color:var(--rg-ink); border:1px solid var(--rg-line); border-radius:10px;
 }
 .admin-nav-btn, .admin-mgmt-btn, .admin-action-btn{ border-radius:var(--rg-radius) !important; border-width:1px !important; }
 
@@ -433,3 +451,10 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 :root .access-req-link{ color:#B7A98F; text-transform:none; letter-spacing:normal; font-size:13px; }
 :root .login-hint{ color:#7A6D58 !important; text-align:center; font-size:12px; text-transform:none; letter-spacing:normal; }
 :root #login-sync-status{ color:#7A6D58 !important; text-align:center; letter-spacing:normal; }
+
+/* Donker: invoervelden duidelijk als veld, focus zichtbaar */
+[data-theme="dark"] input::placeholder, [data-theme="dark"] textarea::placeholder{ color:#857B6E; }
+:root .simple-note:focus, :root .cam-note-input:focus, :root .pos-note-input:focus, :root .note-input:focus,
+:root .modal-input:focus, :root .od-input:focus, :root .od-textarea:focus, :root .od-todo-input:focus{ border-color:var(--rg-accent); outline:none; }
+:root .simple-note, :root .cam-note-input, :root .pos-note-input{ min-height:32px; padding:6px 10px; line-height:1.35; font-size:13px; }
+#prep-note-input{ min-height:84px; padding:10px 12px; line-height:1.4; }

@@ -1263,7 +1263,7 @@ function initApp(){
   // Apply saved theme immediately before anything renders
   const savedTheme = localStorage.getItem('rg_theme');
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
-  _syncDarkLabel();
+  setupThemeButtons();
   setupHomeMenu();
   buildTimeline(document.getElementById('login-timeline'), rgPhaseState(new Date()));
 
@@ -2875,16 +2875,44 @@ function updateOnlineList(){
   }
 }
 
-function toggleDark(){
-  const html = document.documentElement;
-  const isDark = html.getAttribute("data-theme")==="dark";
-  html.setAttribute("data-theme", isDark ? "light" : "dark");
-  localStorage.setItem("rg_theme", isDark ? "light" : "dark");
+function _applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.content = t === "dark" ? "#0C0B0A" : "#221A12";
   _syncDarkLabel();
 }
+function toggleDark(){
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme")==="dark" ? "light" : "dark";
+  html.classList.add("rg-theme-anim");
+  _applyTheme(next);
+  try{ localStorage.setItem("rg_theme", next); }catch(e){}
+  clearTimeout(toggleDark._t);
+  toggleDark._t = setTimeout(()=>html.classList.remove("rg-theme-anim"), 350);
+}
 function _syncDarkLabel(){
+  const dark = document.documentElement.getAttribute("data-theme")==="dark";
   const btn = document.querySelector(".dark-toggle");
-  if(btn) btn.textContent = document.documentElement.getAttribute("data-theme")==="dark" ? "☀️ Lichte modus" : "🌙 Donkere modus";
+  if(btn) btn.textContent = dark ? "☀️ Lichte modus" : "🌙 Donkere modus";
+  document.querySelectorAll(".rg-theme-btn").forEach(b => {
+    b.textContent = dark ? "☀️" : "🌙";
+    b.setAttribute("aria-label", dark ? "Lichte modus" : "Donkere modus");
+    b.title = dark ? "Lichte modus" : "Donkere modus";
+  });
+}
+// Zon/maan-knop rechtsboven op het beginscherm en op elke pagina
+function setupThemeButtons(){
+  const make = () => { const b = document.createElement("button"); b.type = "button"; b.className = "rg-theme-btn"; b.onclick = e => { e.stopPropagation(); toggleDark(); }; return b; };
+  const top = document.querySelector("#home-head .rg-head-top");
+  if(top && !top.querySelector(".rg-theme-btn")) top.insertBefore(make(), document.getElementById("home-avatar"));
+  document.querySelectorAll(".sub-header-inner").forEach(h => { if(!h.querySelector(".rg-theme-btn")) h.appendChild(make()); });
+  // Geen eigen keuze? Dan meebewegen met het toestel
+  try{
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
+      if(!localStorage.getItem("rg_theme")) _applyTheme(e.matches ? "dark" : "light");
+    });
+  }catch(e){}
+  _syncDarkLabel();
 }
 
 // Menu onder de avatar op het beginscherm
@@ -3810,18 +3838,6 @@ function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace
 // Tekst als JS-argument binnen een onclick-attribuut: JSON-string, daarna HTML-escaped
 function jsArg(s){ return esc(JSON.stringify(String(s == null ? "" : s))); }
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('img').forEach(img => {
-    img.style.cursor = 'pointer';
-    img.onclick = () => {
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else if (img.requestFullscreen) {
-        img.requestFullscreen();
-      }
-    };
-  });
-});
 
 
 
