@@ -11,7 +11,7 @@
 (function(){ try{
   var t = localStorage.getItem('rg_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.setAttribute('data-theme', t);
-  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0C0B0A' : '#BE441B';
+  document.querySelector('meta[name="theme-color"]').content = '#BE441B';
 }catch(e){} })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">

@@ -916,35 +916,32 @@ function _updateFilterBtn(pageId){
   const isCamCheck = pageId && (pageId.startsWith('page-camcheck-') || ['page-pc','page-sl','page-sm','page-c14'].includes(pageId));
   const isFilter = FILTER_PAGES.has(pageId) || (pageId && pageId.startsWith('page-gal-'));
 
-  if(isFilter){
-    if(!btn){
+  // Filter- en inklapknop staan in een balkje bovenaan de pagina zelf (niet in de kop),
+  // en worden bij elke paginawissel opnieuw geplaatst zodat ze altijd bij de juiste pagina horen.
+  document.getElementById('rg-toolbar')?.remove();
+  document.querySelectorAll('.page.show-open-only').forEach(p => p.classList.remove('show-open-only'));
+  const main = document.querySelector('.page.active main');
+  if(main && (isFilter || isCamCheck)){
+    const bar = document.createElement('div');
+    bar.id = 'rg-toolbar'; bar.className = 'rg-toolbar';
+    if(isFilter){
       btn = document.createElement('button');
-      btn.id = 'filter-btn';
-      btn.textContent = 'Open';
+      btn.type = 'button'; btn.id = 'filter-btn';
+      btn.textContent = 'Toon alleen open'; btn.setAttribute('aria-pressed', 'false');
       btn.onclick = () => {
-        const active = document.querySelector('.page.active');
-        if(!active) return;
-        active.classList.toggle('show-open-only');
-        btn.classList.toggle('active', active.classList.contains('show-open-only'));
+        const active = document.querySelector('.page.active'); if(!active) return;
+        const on = active.classList.toggle('show-open-only');
+        btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.textContent = on ? 'Toon alles' : 'Toon alleen open';
       };
-      const subHeader = document.querySelector('.page.active .sub-header-inner');
-      if(subHeader) subHeader.appendChild(btn);
+      bar.appendChild(btn);
     }
-    btn.classList.remove('active');
-    document.querySelector('.page.active')?.classList.remove('show-open-only');
-  } else {
-    if(btn) btn.remove();
-  }
-
-  if(isCamCheck){
-    if(!colBtn){
+    if(isCamCheck){
       colBtn = document.createElement('button');
-      colBtn.id = 'collapse-all-btn';
-      colBtn.textContent = '⊟';
-      colBtn.title = 'Alles inklappen';
+      colBtn.type = 'button'; colBtn.id = 'collapse-all-btn';
+      colBtn.textContent = 'Alles inklappen';
       colBtn.onclick = () => {
-        const active = document.querySelector('.page.active');
-        if(!active) return;
+        const active = document.querySelector('.page.active'); if(!active) return;
         const blocks = active.querySelectorAll('.cam-block');
         const anyOpen = Array.from(blocks).some(b => !b.classList.contains('collapsed'));
         blocks.forEach(b => {
@@ -952,14 +949,11 @@ function _updateFilterBtn(pageId){
           if(anyOpen){ b.classList.add('collapsed'); if(body) body.style.maxHeight='0'; }
           else { b.classList.remove('collapsed'); if(body) body.style.maxHeight='1200px'; }
         });
-        colBtn.textContent = anyOpen ? '⊞' : '⊟';
-        colBtn.title = anyOpen ? 'Alles uitklappen' : 'Alles inklappen';
+        colBtn.textContent = anyOpen ? 'Alles uitklappen' : 'Alles inklappen';
       };
-      const subHeader = document.querySelector('.page.active .sub-header-inner');
-      if(subHeader) subHeader.appendChild(colBtn);
+      bar.appendChild(colBtn);
     }
-  } else {
-    if(colBtn) colBtn.remove();
+    main.prepend(bar);
   }
 
   // Probleem-knop: altijd aanwezig behalve op home/login
@@ -968,7 +962,7 @@ function _updateFilterBtn(pageId){
     const probBtn = document.createElement('button');
     probBtn.id = 'quick-prob-btn';
     probBtn.className = 'quick-prob-sub-btn';
-    probBtn.title = 'Probleem melden';
+    probBtn.title = 'Probleem melden'; probBtn.setAttribute('aria-label', 'Probleem melden');
     probBtn.textContent = '⚠';
     probBtn.onclick = openQuickProb;
     const subHdr = document.querySelector('.page.active .sub-header-inner');
@@ -1354,7 +1348,7 @@ const GAL_PHOTOS = {
   "INTERCOM": ["images/galleries/foto/intercom.jpg"],
   "FFT": ["images/galleries/foto/fft-1.jpg", "images/galleries/foto/fft-2.jpg"],
   "RF-CAMS": ["images/galleries/foto/rf-cams.jpg"],
-  "SL-PRODUCTION": ["images/galleries/foto/sl-production.jpg", "images/galleries/foto/sl-production-2.jpg", "images/galleries/foto/sl-production-3.jpg", "images/galleries/foto/sl-production-4.jpg", "images/galleries/foto/sl-production-5.jpg", "images/galleries/foto/sl-production-6.jpg"],
+  "SL-PRODUCTION": ["images/galleries/foto/sl-production.jpg"],
   "SL-AUDIO": ["images/galleries/foto/sl-audio.jpg"],
   "SM-PRODUCTION": ["images/galleries/foto/sm-production.jpg"],
   "SM-AUDIO": ["images/galleries/foto/sm-audio.jpg"],
@@ -1364,42 +1358,55 @@ const GAL_PHOTOS = {
   "QC-AUDIO": ["images/galleries/foto/qc-audio.jpg"],
   "QC-PRODUCTION": ["images/galleries/foto/qc-production.jpg"],
 };
-// Gallery-pagina's: tabbladen Checklist / Plattegrond / Foto 2026 (alleen tabbladen met inhoud)
+// Gallery-pagina's: plattegrond bovenaan, daaronder een knop naar de foto's van 2026, dan de checklist
 function addGalleryPhotos(){
   document.querySelectorAll('.page[id^="page-gal-"]').forEach(page => {
-    if(page._galTabs) return;
-    page._galTabs = true;
+    if(page._galPhotos) return;
+    page._galPhotos = true;
     const key = page.id.slice('page-gal-'.length);
     const main = page.querySelector('main');
     const list = main && main.querySelector('.section');
     if(!list) return;
-    const map = page.querySelector('.court-map-wrap');
     const srcs = GAL_PHOTOS[key] || [];
-    let photos = null;
-    if(srcs.length){
-      const figs = srcs.map((src, i) => `<figure class="gal-photo">
-        <img src="${esc(src)}" loading="lazy" alt="${esc(key)} opstelling 2026" onclick="openLightbox(this)" ontouchend="event.preventDefault();openLightbox(this);">
-        ${srcs.length > 1 ? `<figcaption>${i + 1} / ${srcs.length}</figcaption>` : ''}
-      </figure>`).join('');
-      list.insertAdjacentHTML('afterend', `<div class="gal-photos">${figs}</div>`);
-      photos = list.nextElementSibling;
-    }
-    const tabs = [['list', 'Checklist', list]];
-    if(map) tabs.push(['plan', 'Plattegrond', map]);
-    if(photos) tabs.push(['foto', 'Foto 2026', photos]);
-    if(tabs.length < 2) return;
-    tabs.forEach(([id, , el]) => { el.dataset.galPanel = id; el.hidden = id !== 'list'; });
-    main.insertAdjacentHTML('afterbegin', `<div class="gal-tabs" role="tablist">${tabs.map(([id, label], n) =>
-      `<button type="button" role="tab" class="${n ? '' : 'on'}" aria-selected="${n ? 'false' : 'true'}" onclick="galTab(this,'${id}')">${label}</button>`).join('')}</div>`);
+    if(!srcs.length) return;
+    const label = srcs.length > 1 ? `Foto's 2026 bekijken (${srcs.length})` : 'Foto 2026 bekijken';
+    list.insertAdjacentHTML('beforebegin', `<button type="button" class="gal-photo-btn" onclick="openGalPhotos(${jsArg(key)})"><span aria-hidden="true">📷</span> ${label}</button>`);
   });
 }
-function galTab(btn, which){
-  const page = btn.closest('.page'); if(!page) return;
-  page.querySelectorAll('.gal-tabs button').forEach(b => {
-    const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  page.querySelectorAll('[data-gal-panel]').forEach(el => { el.hidden = el.dataset.galPanel !== which; });
+function openGalPhotos(key){
+  const srcs = GAL_PHOTOS[key] || [];
+  if(!srcs.length) return;
+  let v = document.getElementById('gal-viewer');
+  if(!v){
+    document.body.insertAdjacentHTML('beforeend', `<div id="gal-viewer" role="dialog" aria-modal="true" aria-label="Foto's 2026" hidden>
+      <div class="gv-bar"><span class="gv-title"></span><span class="gv-count"></span><button type="button" class="gv-close" onclick="closeGalPhotos()" aria-label="Sluiten">✕</button></div>
+      <div class="gv-strip"></div></div>`);
+    v = document.getElementById('gal-viewer');
+    v.querySelector('.gv-strip').addEventListener('scroll', _galViewerCount, { passive:true });
+  }
+  v.querySelector('.gv-title').textContent = key.replace(/-/g, ' ');
+  v.querySelector('.gv-strip').innerHTML = srcs.map((src, i) =>
+    `<figure class="gv-slide"><img src="${esc(src)}" alt="${esc(key)} opstelling 2026, foto ${i + 1}"></figure>`).join('');
+  v.querySelector('.gv-strip').scrollLeft = 0;
+  v.hidden = false;
+  document.body.style.overflow = 'hidden';
+  _galViewerCount();
+  v.querySelector('.gv-close').focus();
 }
+function _galViewerCount(){
+  const v = document.getElementById('gal-viewer'); if(!v) return;
+  const strip = v.querySelector('.gv-strip'), n = strip.children.length;
+  const i = Math.min(n, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)) + 1);
+  v.querySelector('.gv-count').textContent = n > 1 ? `${i} / ${n}` : '';
+}
+function closeGalPhotos(){
+  const v = document.getElementById('gal-viewer');
+  if(!v || v.hidden) return;
+  v.hidden = true;
+  v.querySelector('.gv-strip').innerHTML = '';
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeGalPhotos(); });
 document.addEventListener('DOMContentLoaded', addGalleryPhotos);
 
 // Ruimtes per verdieping (gallery-overzicht en de kop van elke gallery-pagina)
@@ -1532,7 +1539,7 @@ function buildCamPage(containerId, storageKey, cams){
             <span class="ck">&#10003;</span>
           </div>
         </div>
-        <div class="cam-row-label">
+        <div class="cam-row-label" onclick="if(event.target.closest('.cam-note-pill'))return;this.parentElement.querySelector('.cam-check-box').click()">
           ${row}${rd.ts?`<span class="row-meta">${esc(rd.user||"")}${rd.user?" · ":""}${fmtTime(rd.ts)}</span>`:""}
           ${note?`<span class="cam-note-pill">📝 ${esc(note.length>50?note.slice(0,50)+'…':note)}</span>`:""}
         </div>
@@ -2681,19 +2688,24 @@ function buildDash(totals, dones){
   });
 }
 
-// Tijdlijn rig / quali / toernooi in een element (beginscherm en inlogscherm)
+// Tijdlijn prep / rig / quali / toernooi in een element (beginscherm en inlogscherm)
 function buildTimeline(el, state){
   if(!el) return;
   const DAY=86400000;
   const days = RG_PHASES.map(p => Math.round((new Date(p.end+'T00:00:00') - new Date(p.start+'T00:00:00'))/DAY) + 1);
   const cols = days.map(n=>n+'fr').join(' ');
   const segs = RG_PHASES.map((p,i)=>`<span class="rg-tl-seg"><i style="width:${(state.segments[i]*100).toFixed(2)}%"></i></span>`).join('');
+  const sum = days.reduce((a,n)=>a+n,0);
   const labels = RG_PHASES.map((p,i)=>{
     const cur = state.status==='during' && state.phaseIndex===i;
-    return `<span class="${cur?'is-current':''}">${cur ? `${p.short} · dag ${state.dayInPhase} van ${state.phaseDays}` : p.short}</span>`;
+    // smalle fase: korte vorm, zodat het label niet over de volgende fase loopt
+    const txt = !cur ? p.short : (days[i]/sum >= 0.3 ? `${p.short} · dag ${state.dayInPhase} van ${state.phaseDays}` : `${p.short} ${state.dayInPhase}/${state.phaseDays}`);
+    return `<span class="${cur?'is-current':''}">${txt}</span>`;
   }).join('');
+  // het huidige label krijgt minstens de ruimte die het nodig heeft
+  const labelCols = days.map((n,i)=> (state.status==='during' && state.phaseIndex===i) ? `minmax(max-content,${n}fr)` : `minmax(0,${n}fr)`).join(' ');
   const marker = state.marker!==null ? `<span class="rg-tl-now" style="left:${(state.marker*100).toFixed(2)}%"></span>` : '';
-  el.innerHTML = `<div class="rg-tl-bar" style="grid-template-columns:${cols}">${segs}${marker}</div><div class="rg-tl-labels" style="grid-template-columns:${cols}">${labels}</div>`;
+  el.innerHTML = `<div class="rg-tl-bar" style="grid-template-columns:${cols}">${segs}${marker}</div><div class="rg-tl-labels" style="grid-template-columns:${labelCols}">${labels}</div>`;
 }
 
 // Kop van het beginscherm: tijdlijn, wat er moet gebeuren, totaal
@@ -2705,7 +2717,10 @@ function renderHomeHead(done, total){
   const line = document.getElementById('home-head-line');
   if(line){
     let h;
-    if(st.status==='before') h = st.daysUntilRig===1 ? 'Rig begint <b>morgen</b>' : `Rig begint over <b>${st.daysUntilRig}</b> dagen`;
+    if(st.status==='before' || st.status==='between'){
+      const nm = RG_PHASES[st.nextIndex].short;
+      h = st.daysUntilNext===1 ? `${nm} begint <b>morgen</b>` : `${nm} begint over <b>${st.daysUntilNext}</b> dagen`;
+    }
     else if(st.status==='during') h = `Nog <b>${total-done}</b> te doen`;
     else h = 'Toernooi afgelopen';
     if(line.innerHTML!==h) line.innerHTML = h;
@@ -2892,7 +2907,7 @@ function updateOnlineList(){
 function _applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.content = t === "dark" ? "#0C0B0A" : "#BE441B";
+  if(meta) meta.content = "#BE441B";
   _syncDarkLabel();
 }
 function toggleDark(){
@@ -3966,7 +3981,8 @@ function renderOdPhaseStrip(){
   const now = new Date();
   const todayStr = localDateStr(now);
   const d0 = new Date(phases[0].start+'T00:00:00');
-  const d1 = new Date(phases[2].end+'T00:00:00');
+  const lastP = phases[phases.length - 1];
+  const d1 = new Date(lastP.end+'T00:00:00');
   const span = Math.round((d1 - d0) / DAY) + 1;
   const len = p => Math.round((new Date(p.end+'T00:00:00') - new Date(p.start+'T00:00:00')) / DAY) + 1;
 
@@ -3975,7 +3991,8 @@ function renderOdPhaseStrip(){
   let big, small;
   if(todayStr < phases[0].start){
     const n = Math.ceil((d0 - now) / DAY);
-    big = String(n); small = n === 1 ? 'dag tot de rig' : 'dagen tot de rig';
+    const first = phases[0].name.toLowerCase();
+    big = String(n); small = n === 1 ? `dag tot de ${first}` : `dagen tot de ${first}`;
   } else if(cur){
     const day = Math.floor((now - new Date(cur.start+'T00:00:00')) / DAY) + 1;
     big = cur.name; small = `dag ${day} van ${len(cur)}`;
@@ -3985,7 +4002,7 @@ function renderOdPhaseStrip(){
 
   // Vandaag-marker op de lijn (alleen binnen de periode)
   let marker = '';
-  if(todayStr >= phases[0].start && todayStr <= phases[2].end){
+  if(todayStr >= phases[0].start && todayStr <= lastP.end){
     const pos = Math.min(100, ((now - d0) / DAY) / span * 100);
     marker = `<div class="od-clock-today" style="left:${pos.toFixed(2)}%"><span>vandaag</span></div>`;
   }
