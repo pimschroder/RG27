@@ -92,7 +92,9 @@ jobs:
 
       - name: Geen onversleutelde afbeeldingen of bronbestanden op de site
         run: |
-          plain=$(find app -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.pdf' -o -iname '*.heic' \))
+          # Uitzondering: de app-iconen moeten onversleuteld zijn (iPhone/Android lezen ze rechtstreeks)
+          plain=$(find app -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.pdf' -o -iname '*.heic' \) \
+            ! -path app/icon-192.png ! -path app/icon-512.png ! -path app/apple-touch-icon.png ! -path app/favicon-32.png)
           if [ -n "$plain" ]; then echo "❌ Onversleuteld op de site:"; echo "$plain"; exit 1; fi
           bad=$(find app/images -type f -name '*.enc' -print0 | while IFS= read -r -d '' f; do [ "$(head -c 4 "$f")" = "RGE1" ] || echo "$f"; done)
           if [ -n "$bad" ]; then echo "❌ Geen versleuteld bestand:"; echo "$bad"; exit 1; fi
