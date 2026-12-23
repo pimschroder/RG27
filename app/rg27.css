@@ -562,3 +562,42 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 :root .od-todo-urg, :root .od-todo-del{ min-width:36px; min-height:36px; }
 /* CAM Checklist: chips iets hoger */
 :root .ccl-chip{ min-height:36px; }
+
+/* ── Beginscherm duidelijker: kaarten los van de achtergrond, zichtbare balken ── */
+:root{ --rg-card-line:#E9D5BF; --rg-card-shadow:0 1px 2px rgba(90,45,10,.07), 0 4px 14px rgba(90,45,10,.05); }
+[data-theme="dark"]{ --rg-card-line:#333333; --rg-card-shadow:none; }
+#page-home .rg-tile, #page-home .rg-row{ border:1px solid var(--rg-card-line); box-shadow:var(--rg-card-shadow); }
+#page-home .rg-tile:hover, #page-home .rg-row:hover{ border-color:var(--rg-c, var(--rg-accent)); }
+#page-home .rg-tile{ padding:16px; }
+#page-home .rg-tile-name{ font-size:16px; }
+#page-home .rg-tile-pct{ font-size:30px; color:var(--rg-ink); }
+#page-home .rg-tile-count{ font-size:13px; }
+/* Balk: dikker, spoor in de tegelkleur zodat hij ook bij 0% zichtbaar is */
+#page-home .rg-bar{ height:7px; border-radius:4px; background:var(--rg-c-bg, var(--rg-line)); margin-top:12px; }
+#page-home .rg-bar i{ border-radius:4px; }
+#page-home .rg-mini{ height:7px; border-radius:4px; background:var(--rg-c-video-bg); flex-basis:72px; }
+#page-home .rg-mini[hidden]{ display:none; }
+/* Icoonvlakjes sterker getint */
+:root{ --rg-c-video-bg:#FFE0D0; --rg-c-audio-bg:#D9EAFB; --rg-c-comm-bg:#E9DCFD; --rg-c-gal-bg:#D6F0DC; --rg-c-prep-bg:#FFE6CC; --rg-c-od-bg:#E4E8EF; }
+[data-theme="dark"]{ --rg-c-video-bg:rgba(240,122,69,.24); --rg-c-audio-bg:rgba(91,162,234,.26); --rg-c-comm-bg:rgba(169,131,232,.26); --rg-c-gal-bg:rgba(79,180,106,.26); --rg-c-prep-bg:rgba(240,122,69,.2); --rg-c-od-bg:rgba(255,255,255,.12); }
+#page-home .rg-row-go{ font-size:22px; }
+/* Overdracht met openstaande acties: oranje streep als signaal */
+#page-home .rg-row.has-todos{ box-shadow:inset 4px 0 0 var(--rg-accent), var(--rg-card-shadow); }
+
+/* ── Beginscherm op een groot scherm: ruimer en groter, minder "uitgerekte telefoon" ── */
+@media (min-width:1024px){
+  header.rg-head{ padding-top:28px; padding-bottom:24px; }
+  .rg-mark{ font-size:32px; }
+  main.rg-home{ padding-top:28px; gap:16px; }
+  #page-home .rg-tiles{ gap:16px; }
+  #page-home .rg-tile{ padding:24px; min-height:230px; }
+  #page-home .rg-tile-icon, #page-home .rg-row-icon{ width:52px; height:52px; font-size:27px; border-radius:14px; }
+  #page-home .rg-tile-icon{ margin-bottom:16px; }
+  #page-home .rg-tile-name{ font-size:18px; }
+  #page-home .rg-tile-pct{ font-size:40px; margin-top:auto; padding-top:12px; }
+  #page-home .rg-tile-count{ font-size:14px; }
+  #page-home .rg-bar{ height:8px; margin-top:16px; }
+  #page-home .rg-row{ padding:18px 22px; min-height:88px; gap:16px; }
+  #page-home .rg-row-text b{ font-size:18px; }
+  #page-home .rg-row-text small{ font-size:14px; }
+}

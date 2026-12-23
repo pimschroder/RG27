@@ -1,4 +1,4 @@
-const CACHE = 'rg2027-v145';
+const CACHE = 'rg2027-v146';
 // Sleutel voor de afbeeldingen: alleen aanwezig na inloggen (zie storeImageKey in app.js)
 const KEY_CACHE = 'rg-key';
 const KEY_URL = '/__rg_image_key';

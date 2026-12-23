@@ -2549,7 +2549,7 @@ function updatePrepCard(){
   const pctEl = document.getElementById('prep-home-pct');
   if(pctEl) pctEl.textContent = items.length ? pctVal + '%' : '';
   const bar = document.getElementById('prep-home-bar');
-  if(bar) bar.style.width = pctVal + '%';
+  if(bar){ bar.style.width = pctVal + '%'; bar.parentElement.hidden = !items.length; }
 }
 
 function refreshAll(){
@@ -4188,7 +4188,7 @@ window.renderOdLog = function renderOdLog(){
       homeTodos.style.display = 'none';
     }
   }
-  if(homeCard) homeCard.style.borderLeftColor = openTodos > 0 ? 'var(--clay)' : 'var(--green)';
+  if(homeCard) homeCard.classList.toggle('has-todos', openTodos > 0);
   const badgeEl = document.getElementById('od-badge');
   if(badgeEl){ const u=countUnreadOd(); badgeEl.textContent=u||''; badgeEl.hidden=u===0; }
 
