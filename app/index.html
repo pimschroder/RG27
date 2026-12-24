@@ -53,6 +53,7 @@ window._loadXLSX = function(cb){
         <h1 class="rg-login-mark">RG27</h1>
         <p class="rg-login-sub">Opbouw · Stade Roland-Garros</p>
         <div class="rg-timeline" id="login-timeline" aria-hidden="true"></div>
+        <p class="rg-login-count" id="login-countdown"></p>
       </div>
       <div class="login-form">
         <select id="login-name" class="login-input" style="cursor:pointer;" onchange="document.getElementById('login-pw').focus()">
@@ -71,7 +72,6 @@ window._loadXLSX = function(cb){
         <div id="access-req-feedback" style="display:none;font-size:11px;color:rgba(255,255,255,.65);text-align:center;margin-top:2px;"></div>
       </div>
       <p class="login-hint">Gravity Media · Production</p>
-      <div id="login-sync-status" style="margin-top:12px;font-size:10px;color:var(--rg-soft);letter-spacing:.08em;">☁️ Supabase sync actief</div>
     </div>
   </div>
 </div>

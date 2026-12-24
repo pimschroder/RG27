@@ -1273,7 +1273,18 @@ function initApp(){
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
   setupThemeButtons();
   setupHomeMenu();
-  buildTimeline(document.getElementById('login-timeline'), rgPhaseState(new Date()));
+  { const st = rgPhaseState(new Date());
+    buildTimeline(document.getElementById('login-timeline'), st);
+    const el = document.getElementById('login-countdown');
+    if(el){
+      let h = '';
+      if(st.status === 'before' || st.status === 'between'){
+        const nm = RG_PHASES[st.nextIndex].short;
+        h = st.daysUntilNext === 1 ? `${nm} begint <b>morgen</b>` : `${nm} begint over <b>${st.daysUntilNext}</b> dagen`;
+      } else if(st.status === 'during') h = `${RG_PHASES[st.phaseIndex].name} · dag <b>${st.dayInPhase}</b> van ${st.phaseDays}`;
+      else h = 'Tot volgend jaar';
+      el.innerHTML = h;
+    } }
 
   renderHomeUser();
   _updateAdminBtn();
