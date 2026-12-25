@@ -16,7 +16,7 @@ const check = (name, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') + name); if(!
 function world(){ return { db: { data: {}, version: 0 }, phones: [], writes: 0 }; }
 
 function phone(w, name){
-  const p = { name, online: true, h: {}, L: {}, ls: {} };
+  const p = { name, online: true, h: {}, L: {}, D: {}, ls: {}, visible: true };
   const el = () => ({ style:{}, classList:{ add(){}, remove(){}, toggle(){} }, appendChild(){}, querySelectorAll:()=>[], querySelector:()=>null, remove(){} });
   const net = async () => { await sleep(3 + Math.random() * 6); if(!p.online) throw new Error('offline'); };
   const query = (table) => {
@@ -56,7 +56,7 @@ function phone(w, name){
   const win = { addEventListener(n, f){ p.L[n] = f; }, getCurrentUser: () => name };
   const ctx = {
     window: win, console: { ...console, warn(){} }, setTimeout, clearTimeout, setInterval, clearInterval, AbortController,
-    document: { addEventListener(){}, getElementById: () => null, createElement: el, querySelector: () => null, querySelectorAll: () => [], body: el() },
+    document: { addEventListener(n, f){ p.D[n] = f; }, get visibilityState(){ return p.visible ? 'visible' : 'hidden'; }, getElementById: () => null, createElement: el, querySelector: () => null, querySelectorAll: () => [], body: el() },
     navigator: { get onLine(){ return p.online; } },
     localStorage: { getItem: k => p.ls[k] ?? null, setItem: (k, v) => { p.ls[k] = String(v); }, removeItem: k => { delete p.ls[k]; } },
     sessionStorage: { getItem: () => null, setItem(){}, removeItem(){} },
@@ -78,6 +78,8 @@ function phone(w, name){
   p.edit = f => { const d = ctx.load(); f(d); ctx.save(d); };
   p.goOffline = () => { p.online = false; };
   p.goOnline = async () => { p.online = true; await p.L.online?.(); };
+  p.hide = () => { p.visible = false; p.D.visibilitychange?.(); };
+  p.show = async () => { p.visible = true; await p.D.visibilitychange?.(); };
   return p;
 }
 
@@ -195,6 +197,15 @@ async function scenario(name, fn){
     await settle(); await B.goOnline(); await settle();
     const it = w.db.data.prep_items || {};
     check('12 Prep: verwijderd item blijft weg, vinkje en note van collega blijven', !it.a2 && it.a1?.checked === true && w.db.data.prep_notes?.n1?.text === 'Badges' && !B.data().prep_items?.a2);
+  });
+
+  await scenario('terug in beeld', async w => {
+    const A = phone(w, 'A'), B = phone(w, 'B'); await A.start(); await B.start();
+    B.hide(); B.goOffline();                       // telefoon op slot, live-verbinding weg
+    A.edit(setCam('pc', 'cam2', 'SMPTE', true, 'A')); await settle();
+    B.online = true;                               // netwerk terug, maar live-bericht is gemist
+    await B.show(); await sleep(120);              // app weer in beeld, zelf niets gedaan
+    check('13 app terug in beeld: gemiste update staat er meteen', camOn(B.data(), 'pc', 'cam2', 'SMPTE'));
   });
 
   console.log(failed ? `\n${failed} test(s) mislukt` : '\nAlle tests geslaagd');

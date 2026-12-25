@@ -28,7 +28,7 @@
 
   window.initSupabase = async function initSupabase(url, key){
     try{
-      supaClient = supabase.createClient(url || SUPABASE_URL, key || SUPABASE_KEY);
+      supaClient = supabase.createClient(url || SUPABASE_URL, key || SUPABASE_KEY, { realtime: { heartbeatIntervalMs: 15000 } });
       window._supaClient = supaClient;
 
       // Sleutel voor de versleutelde afbeeldingen: ophalen na inloggen, wissen bij uitloggen
@@ -294,6 +294,27 @@
   });
   window.addEventListener("offline", ()=>{ setSyncStatus("offline"); });
 
+  // ── Terug in beeld (scherm van slot, terug uit andere app) ──
+  // De live-verbinding valt op de achtergrond vaak stil weg. Niet wachten tot dat opvalt:
+  // meteen de nieuwste stand ophalen, eigen werk wegschrijven en live opnieuw verbinden.
+  let _lastResume = 0, _lastFresh = Date.now();
+  async function resumeSync(){
+    if(!supaClient || !broadcastChannel || !navigator.onLine) return;
+    const now = Date.now();
+    if(now - _lastResume < 2000) return;
+    _lastResume = now;
+    try{ const row = await readRow(); applyRemote(row.data || {}); _lastFresh = Date.now(); }catch(e){}
+    if(localStorage.getItem('rg_pending_sync')) flushPush();
+    try{ const rt = supaClient.realtime; if(rt && rt.isConnected && !rt.isConnected()) rt.connect(); }catch(e){}
+    sendUnsent();
+  }
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") resumeSync(); });
+  window.addEventListener("pageshow", resumeSync);
+  // Vangnet: een minuut niets gehoord terwijl de app open is? Even de nieuwste stand ophalen.
+  setInterval(()=>{
+    if(document.visibilityState === "visible" && Date.now() - _lastFresh > 60000) resumeSync();
+  }, 30000);
+
   function startSync(){
     if(!supaClient || broadcastChannel) return;
 
@@ -305,6 +326,7 @@
         if(!payload?.data) return;
         setSyncStatus("receiving");
         applyRemote(payload.data);
+        _lastFresh = Date.now();
         setSyncStatus(localStorage.getItem('rg_pending_sync') ? "saving" : "synced");
       })
       .on("broadcast", { event: "celebrate" }, ()=>{
@@ -1273,18 +1295,6 @@ function initApp(){
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
   setupThemeButtons();
   setupHomeMenu();
-  { const st = rgPhaseState(new Date());
-    buildTimeline(document.getElementById('login-timeline'), st);
-    const el = document.getElementById('login-countdown');
-    if(el){
-      let h = '';
-      if(st.status === 'before' || st.status === 'between'){
-        const nm = RG_PHASES[st.nextIndex].short;
-        h = st.daysUntilNext === 1 ? `${nm} begint <b>morgen</b>` : `${nm} begint over <b>${st.daysUntilNext}</b> dagen`;
-      } else if(st.status === 'during') h = `${RG_PHASES[st.phaseIndex].name} · dag <b>${st.dayInPhase}</b> van ${st.phaseDays}`;
-      else h = 'Tot volgend jaar';
-      el.innerHTML = h;
-    } }
 
   renderHomeUser();
   _updateAdminBtn();

@@ -603,8 +603,6 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
 }
 
 /* ── Inloggen: aftelling en indeling op een groot scherm ─────────── */
-.rg-login-count{ color:var(--lg-soft); font-size:16px; margin:18px 0 0; }
-.rg-login-count b{ color:var(--lg-ink); font-size:22px; font-weight:700; }
 @media (min-width:900px){
   :root .login-bg{ align-items:center; }
   :root .login-card{
@@ -614,7 +612,6 @@ main.rg-home{ padding-top:16px; display:flex; flex-direction:column; gap:10px; }
   .rg-login-top{ grid-column:1; grid-row:1 / span 2; }
   .rg-login-mark{ font-size:104px; }
   .rg-login-sub{ font-size:18px; margin-top:14px; }
-  #login-timeline{ margin-top:40px; }
   .login-form{ grid-column:2; grid-row:1; margin:0; padding:0; align-self:end; }
   :root .login-hint{ grid-column:2; grid-row:2; align-self:start; margin-top:20px; }
 }
